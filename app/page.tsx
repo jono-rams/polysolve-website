@@ -1,195 +1,179 @@
-import Image from 'next/image';
-import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, Cpu, Gauge, Zap, AlertTriangle, Infinity } from "lucide-react";
+import { HeroPolynomialCanvas } from "@/components/HeroPolynomialCanvas";
+import {
+  BenchmarkShowcase,
+  InstallCommand,
+  QuickStartStage,
+} from "@/components/HomeInteractiveStages";
 
-import CodeBlock from "@/components/CodeBlock";
+const CAPABILITIES = [
+  {
+    title: "Stable roots at high degree",
+    description:
+      "A genetic algorithm searches directly for roots without ill-conditioned companion matrices, avoiding the floating-point blowups that break standard solvers.",
+  },
+  {
+    title: "GPU speed when scale grows",
+    description:
+      "Switch on CUDA acceleration with a single flag to run large candidate populations in parallel on NVIDIA GPUs for 15x to 24x faster solves.",
+  },
+  {
+    title: "Fast CPU execution out of the box",
+    description:
+      "No GPU required. The default CPU backend compiles with Numba and runs across CPU threads so everyday workloads stay responsive.",
+  },
+  {
+    title: "Natural Python arithmetic",
+    description:
+      "Add, subtract, multiply, differentiate, and integrate polynomials using familiar Python operators and a clean Function object.",
+  },
+  {
+    title: "Full complex plane coverage",
+    description:
+      "Find both real and complex roots from a single call, with native support for complex coefficients across arithmetic and calculus.",
+  },
+];
 
+/**
+ * PolySolve landing page featuring a full-bleed interactive convergence hero,
+ * dark-ink quick-start code workbench, hairline capability grid, and benchmark monograph.
+ */
 export default function Home() {
-  const features = [
-    {
-      icon: <ShieldCheck className="h-8 w-8 text-primary" />,
-      title: "Numerically Stable Solver",
-      description: "Uses a robust genetic algorithm to find correct roots for high-degree polynomials where traditional methods like NumPy suffer from instability and fail.",
-    },
-    {
-      icon: <Zap className="h-8 w-8 text-primary" />,
-      title: "CUDA Accelerated",
-      description: "Leverage your NVIDIA GPU for massive speedups on large datasets. Perfect for data science and research.",
-    },
-    {
-      icon: <Cpu className="h-8 w-8 text-primary" />,
-      title: "Numba Accelerated CPU",
-      description: "No GPU? No problem. The default solver is JIT-compiled with Numba and parallelized to be highly performant on your CPU.",
-    },
-    {
-      icon: <Gauge className="h-8 w-8 text-primary" />,
-      title: "Intuitive API",
-      description: "Use natural Python operators (+, -, *) to perform polynomial calculus and arithmetic effortlessly.",
-    },
-    {
-      icon: <Infinity className="h-8 w-8 text-primary" />,
-      title: "Complex Number Support",
-      description: "Find real AND complex roots with ease. PolySolve v0.7.0+ allows you to search the entire complex plane.",
-    },
-  ];
-
   return (
-    <div className="space-y-16 md:space-y-20">
-      <section className="text-center">
-        <div style={{ display: "flex", justifyContent: "center" }}>
-          <Image src="/PolySolve-Logo.png" alt='PolySolve Logo' width={256} height={256} className='h-auto w-auto' ></Image>
-        </div>
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tighter my-3 py-2">
-          The <span className="text-green-500">Accurate</span> Python Polynomial Solver
-        </h1>
-        <p className="mt-4 max-w-3xl mx-auto text-lg text-muted-foreground">
-          Finds stable, correct roots for high-degree polynomials where standard methods like NumPy fail due to numerical instability. Robust calculus and arithmetic included.
-        </p>
-        <div className="mt-8">
-          <Card className="max-w-md mx-auto bg-secondary">
-            <CardContent className="p-4">
-              <code className="font-mono text-lg md:text-xl">
-                <span className="text-green-400">$</span> pip install polysolve
-              </code>
-            </CardContent>
-          </Card>
+    <div className="w-full">
+      {/* Opening Hero: Full-bleed to y = 0 with monumental type + live convergence stage */}
+      <section className="relative overflow-hidden math-grid-bg pt-28 pb-20 sm:pt-36 sm:pb-24">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_70%_55%_at_50%_0%,rgba(19,56,190,0.11),transparent_72%)] dark:bg-[radial-gradient(ellipse_70%_55%_at_50%_0%,rgba(79,124,255,0.18),transparent_72%)]"
+        />
+
+        <div className="relative mx-auto max-w-6xl px-6">
+          <div className="mx-auto max-w-4xl text-center">
+            <h1 className="animate-rise text-[clamp(3.1rem,7.2vw,6.2rem)] font-bold leading-[0.95] tracking-[-0.045em] text-foreground">
+              Solve high-degree polynomials without drift.
+            </h1>
+
+            <p className="animate-rise-delay-1 mx-auto mt-6 max-w-2xl type-body text-muted-foreground">
+              PolySolve pairs a Numba and CUDA genetic algorithm with exact
+              polynomial calculus to find real and complex roots where standard
+              solvers diverge.
+            </p>
+
+            <div className="animate-rise-delay-2 mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Button asChild size="lg" className="h-11 px-6 text-[1rem] font-semibold">
+                <Link href="/demo">
+                  Open live solver
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+              <InstallCommand />
+            </div>
+          </div>
+
+          <div className="mt-14 sm:mt-16">
+            <HeroPolynomialCanvas />
+          </div>
         </div>
       </section>
 
-      <section>
-        <h2 className="text-3xl font-bold tracking-tighter text-center mb-6">
-          Get Started in 30 Seconds
-        </h2>
+      {/* Interactive Quick-Start Code Stage on Deep Ink Surface */}
+      <section className="bg-[#0b1324] py-20 text-[#eef3fb] sm:py-24">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-6 lg:grid-cols-12 lg:items-start">
+          <div className="space-y-4 lg:col-span-4">
+            <h2 className="type-heading text-white">
+              Start solving in thirty seconds
+            </h2>
+            <p className="type-body text-slate-300">
+              Create a polynomial with a coefficient list, then inspect real
+              roots, complex roots, derivatives, integrals, or GPU-accelerated
+              solves using one consistent interface.
+            </p>
+            <p className="type-sm text-slate-400">
+              Works with Python 3.9+ and standard NumPy arrays. Optional CuPy
+              support enables CUDA execution without rewriting your model.
+            </p>
+          </div>
 
-        <CodeBlock language='python'>
-          {`
-import polysolve
-
-# Create an object representing f(x) = 2x^2 - 3x - 5
-f1 = polysolve.Function(2)
-f1.set_coeffs([2, -3, -5])
-
-# Find the approximate real roots using the
-# fast, Numba-accelerated CPU solver.
-roots = f1.get_real_roots()
-print(f"Real Roots: {roots}")
-# Expected output: [-1. 2.5] (after clustering)
-
-# v0.7.0 Update: Find all roots (real and complex)
-exact_roots = f1.get_roots(options={"find_complex": True})
-print(f"All Roots: {exact_roots}")
-# Expected output: [-1.+0.j  2.5+0.j]`}
-        </CodeBlock>
+          <div className="lg:col-span-8">
+            <QuickStartStage />
+          </div>
+        </div>
       </section>
 
-      <section className="text-center">
-        <div className="flex justify-center gap-4">
-          <Button asChild size="lg" className="text-lg p-6">
-            <Link href="/demo">Try the Live Demo</Link>
+      {/* Capabilities Grid: Architectural hairline divisions, zero nested cards */}
+      <section className="py-20 sm:py-28">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="max-w-2xl space-y-3">
+            <h2 className="type-heading text-foreground">
+              Built for numerical stability from degree 2 to 100
+            </h2>
+            <p className="type-body text-muted-foreground">
+              Every part of PolySolve is designed so scientific computing code
+              stays readable, predictable, and verifiable as polynomial degrees
+              scale up.
+            </p>
+          </div>
+
+          <div className="mt-12 grid grid-cols-1 border-t border-border md:grid-cols-2">
+            {CAPABILITIES.map((item, idx) => (
+              <div
+                key={item.title}
+                className={`border-b border-border py-8 ${
+                  idx % 2 === 0 ? "md:pr-10 md:border-r" : "md:pl-10"
+                } ${
+                  idx === CAPABILITIES.length - 1
+                    ? "md:col-span-2 md:border-r-0 md:pr-0 md:pl-0"
+                    : ""
+                }`}
+              >
+                <div className={idx === CAPABILITIES.length - 1 ? "max-w-2xl" : ""}>
+                  <h3 className="type-body font-semibold text-foreground">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 type-body text-muted-foreground">
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Benchmark Evidence Stage */}
+      <section className="border-t border-border bg-secondary/40 py-20 sm:py-28">
+        <div className="mx-auto max-w-6xl px-6">
+          <BenchmarkShowcase />
+        </div>
+      </section>
+
+      {/* Closing Full-Bleed Cobalt Band */}
+      <section className="bg-[#0e2a8a] py-20 text-white sm:py-24">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-6 md:flex-row md:items-center">
+          <div className="max-w-2xl space-y-3">
+            <h2 className="type-heading text-white">
+              Ready to integrate PolySolve into your workflow?
+            </h2>
+            <p className="type-body text-blue-100">
+              Browse versioned API references, genetic algorithm tuning guides,
+              and CUDA setup instructions.
+            </p>
+          </div>
+          <Button
+            asChild
+            size="lg"
+            className="h-11 bg-white px-6 text-[1rem] font-semibold text-[#0e2a8a] hover:bg-blue-50"
+          >
+            <Link href="/docs">
+              Read the documentation
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </Button>
-          <Button asChild size="lg" variant="outline" className="text-lg p-6">
-            <Link href="/docs">Read the Docs</Link>
-          </Button>
         </div>
       </section>
-
-      <section>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {features.map((feature, index) => (
-            <Card
-              key={feature.title}
-              className={index === features.length - 1 ? "md:col-span-2 md:w-3/4 md:mx-auto" : ""}
-            >
-              <CardHeader className="flex flex-row items-center gap-4">
-                {feature.icon}
-                <CardTitle>{feature.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">{feature.description}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {/* 1. Accuracy Chart */}
-      <section className="text-center">
-        <h2 className="text-3xl font-bold tracking-tighter mb-6">Accuracy Where It Matters Most</h2>
-        <p className="max-w-3xl mx-auto text-lg text-muted-foreground mb-8">
-          Standard libraries like NumPy can be fast for low degrees, but suffer from catastrophic <span className="text-red-500 font-semibold">numerical instability</span> on high-degree polynomials, leading to massive errors. PolySolve&lsquo;s genetic algorithm is designed for stability, delivering accurate results you can trust.
-        </p>
-        <Card>
-          <CardHeader className="items-center justify-center">
-            <CardTitle className="text-xl flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-red-500" />
-              NumPy Instability vs. PolySolve Stability
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-2 md:p-4">
-            <Image
-              src="/benchmark-accuracy-chart.png"
-              alt="PolySolve Benchmark: Accuracy (MAE) vs NumPy"
-              width={1000}
-              height={600}
-              className="w-full h-auto rounded-md object-contain"
-            />
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* 2. Speed Chart */}
-      <section className="text-center">
-        <h2 className="text-3xl font-bold tracking-tighter mb-6">High Performance on CPU & GPU</h2>
-        <p className="max-w-3xl mx-auto text-lg text-muted-foreground mb-8">
-          Thanks to Numba, the PolySolve (CPU) solver is highly optimized. While NumPy is faster for simple, low-degree problems, PolySolve&lsquo;s performance scales far better, remaining fast and stable as polynomial complexity increases. And crucially, it provides the <span className="text-green-500 font-semibold">correct answer</span>.
-        </p>
-        <Card>
-          <CardHeader className="items-center justify-center">
-            <CardTitle className="text-xl">Performance vs. Problem Complexity</CardTitle>
-          </CardHeader>
-          <CardContent className="p-2 md:p-4">
-            <Image
-              src="/benchmark-speed-chart.png"
-              alt="PolySolve Benchmark: Speed Comparison"
-              width={1000}
-              height={600}
-              className="w-full h-auto rounded-md object-contain"
-            />
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* 3. Speedup Chart */}
-      <section className="text-center justify-center">
-        <h2 className="text-3xl font-bold tracking-tighter mb-6">CUDA Makes Accuracy Practical</h2>
-        <p className="max-w-3xl mx-auto text-lg text-muted-foreground mb-8">
-          PolySolve&lsquo;s CUDA acceleration provides a massive speedup (over 15x at degree 100) compared to its (already fast) Numba-powered CPU implementation. This makes it feasible to solve complex, high-degree polynomials accurately in seconds, not minutes.
-        </p>
-        <Card>
-          <CardHeader className="items-center">
-            <CardTitle className="text-xl">PolySolve GPU vs. CPU Speedup</CardTitle>
-          </CardHeader>
-          <CardContent className="p-2 md:p-4">
-            <Image
-              src="/benchmark-speedup-chart.png"
-              alt="PolySolve Benchmark: GPU Speedup Factor"
-              width={1000}
-              height={600}
-              className="w-full h-auto rounded-md object-contain"
-            />
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* Benchmark Notes */}
-      <section className="text-center">
-        <p className="max-w-4xl mx-auto text-sm text-muted-foreground">
-          <strong>Benchmark Notes:</strong> The charts above compare PolySolve (v0.7.0) against NumPy on randomly generated polynomials of varying degrees. PolySolve&lsquo;s Genetic Algorithm was configured for high accuracy using these options: <code>num_of_generations=20</code>, <code>data_size=500000</code>, and other tuning parameters. For full benchmark details and code, see the <Link href="/docs/benchmarks" className="text-primary underline">Documentation</Link>.
-        </p>
-      </section>
-
     </div>
   );
 }

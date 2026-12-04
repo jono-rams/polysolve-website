@@ -1,38 +1,82 @@
-import { Highlight, themes, type Language } from 'prism-react-renderer';
+"use client";
+
+import { useState } from "react";
+import { Highlight, themes, type Language } from "prism-react-renderer";
+import { Check, Copy } from "lucide-react";
 
 type CodeBlockProps = {
   children: React.ReactNode;
   language?: Language;
+  filename?: string;
 };
 
-const CodeBlock = ({ children, language = "plaintext" }: CodeBlockProps) => {
-  if (typeof children !== 'string') {
-    return null; 
+/**
+ * Syntax-highlighted code block on a deep ink surface with one-click copy.
+ */
+const CodeBlock = ({
+  children,
+  language = "plaintext",
+  filename,
+}: CodeBlockProps) => {
+  const [copied, setCopied] = useState(false);
+
+  if (typeof children !== "string") {
+    return null;
   }
 
   const code = children.trim();
 
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable in restricted contexts
+    }
+  };
+
   return (
-    <Highlight
-      theme={themes.vsDark}
-      code={code}
-      language={language}
-    >
-      {({ className, style, tokens, getLineProps, getTokenProps }) => (
-        <pre
-          style={style}
-          className={`${className} font-mono text-sm p-4 rounded-md my-4 overflow-x-auto`}
+    <div className="my-5 overflow-hidden rounded-lg border border-border/80 bg-[#0b1324] text-[#eef3fb]">
+      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
+        <span className="type-sm font-mono text-slate-400">
+          {filename ?? language}
+        </span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1.5 rounded px-2 py-1 type-sm font-medium text-slate-300 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label="Copy code to clipboard"
         >
-          {tokens.map((line, i) => (
-            <div key={i} {...getLineProps({ line })}>
-              {line.map((token, key) => (
-                <span key={key} {...getTokenProps({ token })} />
-              ))}
-            </div>
-          ))}
-        </pre>
-      )}
-    </Highlight>
+          {copied ? (
+            <>
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
+      </div>
+      <Highlight theme={themes.nightOwl} code={code} language={language}>
+        {({ className, tokens, getLineProps, getTokenProps }) => (
+          <pre
+            className={`${className} overflow-x-auto bg-transparent p-4 font-mono type-sm leading-relaxed`}
+          >
+            {tokens.map((line, i) => (
+              <div key={i} {...getLineProps({ line })}>
+                {line.map((token, key) => (
+                  <span key={key} {...getTokenProps({ token })} />
+                ))}
+              </div>
+            ))}
+          </pre>
+        )}
+      </Highlight>
+    </div>
   );
 };
 

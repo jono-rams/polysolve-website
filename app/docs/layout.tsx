@@ -13,17 +13,22 @@ import {
   parseDocsPathname,
 } from "@/lib/docs-versions";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 
 function DocsVersionSelect() {
   const pathname = usePathname();
   const router = useRouter();
-
-  const { version: currentVersion, slug: currentSlug } = parseDocsPathname(pathname);
+  const { version: currentVersion, slug: currentSlug } =
+    parseDocsPathname(pathname);
 
   const onChangeVersion = (nextVersion: string) => {
-    // Keep the current doc section when switching versions.
     const safeNextVersion = isDocsVersion(nextVersion)
       ? nextVersion
       : DEFAULT_DOCS_VERSION;
@@ -31,22 +36,21 @@ function DocsVersionSelect() {
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor="docs-version" className="sr-only">
-        Documentation version
+    <div className="space-y-1.5">
+      <label
+        htmlFor="docs-version"
+        className="type-sm font-medium text-muted-foreground"
+      >
+        Version
       </label>
       <select
         id="docs-version"
         value={currentVersion}
         onChange={(e) => onChangeVersion(e.target.value)}
-        className={cn(
-          "bg-background text-foreground",
-          "file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-          "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-        )}
+        className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 font-mono type-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
       >
-        {DOC_VERSIONS.map((v) => (
-          <option key={v} value={v} className="bg-background text-foreground">
+        {[...DOC_VERSIONS].reverse().map((v) => (
+          <option key={v} value={v} className="bg-card text-foreground">
             {v}
           </option>
         ))}
@@ -55,30 +59,37 @@ function DocsVersionSelect() {
   );
 }
 
-// The navigation links component, which we'll use in both mobile and desktop.
 function DocsSidebarNav() {
   const pathname = usePathname();
   const { version, slug: currentSlug } = parseDocsPathname(pathname);
-  
+
   return (
-    <nav className="flex flex-col gap-1">
-      {docsSections.map((section) => (
-        <Link key={section.slug} href={buildDocsHref(version, section.slug)}>
-          <Button
-            variant="ghost"
+    <nav aria-label="Documentation sections" className="flex flex-col gap-0.5">
+      {docsSections.map((section) => {
+        const isActive = currentSlug === section.slug;
+        return (
+          <Link
+            key={section.slug}
+            href={buildDocsHref(version, section.slug)}
             className={cn(
-              "w-full justify-start",
-              currentSlug === section.slug && "bg-muted hover:bg-muted"
+              "rounded-md border-l-2 px-3 py-2 type-sm font-medium transition-[background-color,color,border-color] duration-150",
+              isActive
+                ? "border-primary bg-accent text-accent-foreground"
+                : "border-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
             )}
           >
             {section.title}
-          </Button>
-        </Link>
-      ))}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
 
+/**
+ * Shared documentation layout with sticky versioned sidebar navigation
+ * and unified typography rules for all versioned routes.
+ */
 export default function DocsLayout({
   children,
 }: {
@@ -92,46 +103,41 @@ export default function DocsLayout({
   }, [pathname]);
 
   return (
-    // On medium screens and up, use a 2-column grid. On mobile, it's a single column.
-    <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-10">
-      
-      {/* Desktop Sidebar: a fixed column, hidden on mobile */}
-      <aside className="hidden md:block w-[240px]">
-        <div className="sticky top-16 h-[calc(100vh-4rem)] py-6 pr-6">
-          <div className="pb-4">
+    <div className="mx-auto max-w-6xl px-6 pt-24 pb-20">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-[240px_1fr]">
+        {/* Desktop Sidebar */}
+        <aside className="hidden md:block">
+          <div className="sticky top-24 space-y-6 border-r border-border pr-6">
             <DocsVersionSelect />
+            <DocsSidebarNav />
           </div>
-          <DocsSidebarNav />
-        </div>
-      </aside>
+        </aside>
 
-      {/* Main Content and Mobile Menu Button */}
-      <div>
-        {/* Mobile Menu Button: A sheet trigger, hidden on desktop */}
-        <div className="md:hidden pb-4">
-          <div className="pb-3">
+        {/* Main Content */}
+        <div className="min-w-0">
+          {/* Mobile Docs Controls */}
+          <div className="mb-6 flex flex-col gap-3 border-b border-border pb-5 md:hidden">
             <DocsVersionSelect />
-          </div>
-          <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-            <SheetTrigger asChild>
-              <Button variant="outline">
-                <Menu className="mr-2 h-4 w-4" />
-                Docs Menu
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-[280px]">
-              <SheetHeader className="sr-only">
-                  <SheetTitle>Documentation Menu</SheetTitle>
+            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" className="w-fit">
+                  <Menu className="h-4 w-4" />
+                  Documentation menu
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[280px]">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Documentation menu</SheetTitle>
                 </SheetHeader>
-              <div className="pt-8">
-                <DocsSidebarNav />
-              </div>
-            </SheetContent>
-          </Sheet>
+                <div className="pt-8">
+                  <DocsSidebarNav />
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+
+          <article className="docs-content">{children}</article>
         </div>
-        
-        {/* The actual page content */}
-        <main>{children}</main>
       </div>
     </div>
   );
