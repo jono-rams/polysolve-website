@@ -38,9 +38,9 @@ const createPopulation = (count: number): Particle[] =>
     return {
       x: startX,
       targetRoot: nearest,
-      speed: 0.014 + Math.random() * 0.022,
-      jitter: (Math.random() - 0.5) * 0.09,
-      size: 3.5 + Math.random() * 2,
+      speed: 0.015 + Math.random() * 0.022,
+      jitter: (Math.random() - 0.5) * 0.08,
+      size: 3.5,
     };
   });
 
@@ -50,10 +50,9 @@ const createPopulation = (count: number): Particle[] =>
  */
 export function HeroPolynomialCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const particlesRef = useRef<Particle[]>(createPopulation(72));
+  const particlesRef = useRef<Particle[]>(createPopulation(64));
   const generationRef = useRef<number>(1);
   const frameRef = useRef<number>(0);
-  const pulseRef = useRef<number>(1);
   const userTriggeredRef = useRef<boolean>(false);
 
   const [generation, setGeneration] = useState<number>(1);
@@ -61,10 +60,9 @@ export function HeroPolynomialCanvas() {
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
   const reseedPopulation = () => {
-    particlesRef.current = createPopulation(72);
+    particlesRef.current = createPopulation(64);
     generationRef.current = 1;
     frameRef.current = 0;
-    pulseRef.current = 1;
     userTriggeredRef.current = true;
     setGeneration(1);
   };
@@ -90,28 +88,26 @@ export function HeroPolynomialCanvas() {
       const isDark = document.documentElement.classList.contains("dark");
       return isDark
         ? {
-            bg: "#0b1324",
-            grid: "rgba(148, 163, 184, 0.1)",
-            axis: "rgba(148, 163, 184, 0.38)",
-            curve: "#60a5fa",
-            curveGlow: "rgba(79, 124, 255, 0.18)",
+            bg: "#101726",
+            grid: "rgba(148, 163, 184, 0.09)",
+            axis: "rgba(148, 163, 184, 0.35)",
+            curve: "#5b8cff",
             candidate: "#fb923c",
-            candidateStroke: "#0b1324",
-            residualLine: "rgba(251, 146, 60, 0.32)",
+            candidateStroke: "#101726",
+            residualLine: "rgba(251, 146, 60, 0.28)",
             converged: "#4ade80",
             rootRing: "#4ade80",
             label: "#cbd5e1",
           }
         : {
             bg: "#ffffff",
-            grid: "rgba(15, 23, 42, 0.06)",
-            axis: "rgba(15, 23, 42, 0.28)",
-            curve: "#1338be",
-            curveGlow: "rgba(19, 56, 190, 0.1)",
+            grid: "rgba(12, 18, 32, 0.055)",
+            axis: "rgba(12, 18, 32, 0.26)",
+            curve: "#1a47b8",
             candidate: "#ea580c",
             candidateStroke: "#ffffff",
-            residualLine: "rgba(234, 88, 12, 0.28)",
-            converged: "#16a34a",
+            residualLine: "rgba(234, 88, 12, 0.24)",
+            converged: "#15803d",
             rootRing: "#15803d",
             label: "#334155",
           };
@@ -177,7 +173,7 @@ export function HeroPolynomialCanvas() {
       ctx.lineTo(axisX, height);
       ctx.stroke();
 
-      // Soft ribbon under polynomial curve
+      // Polynomial curve (crisp stroke, no glow)
       ctx.beginPath();
       const steps = 220;
       for (let i = 0; i <= steps; i++) {
@@ -188,14 +184,9 @@ export function HeroPolynomialCanvas() {
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
-      ctx.strokeStyle = palette.curveGlow;
-      ctx.lineWidth = 9;
-      ctx.lineJoin = "round";
-      ctx.stroke();
-
-      // Crisp polynomial curve
       ctx.strokeStyle = palette.curve;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.25;
+      ctx.lineJoin = "round";
       ctx.stroke();
 
       // Update and render genetic algorithm population
@@ -224,7 +215,7 @@ export function HeroPolynomialCanvas() {
         const py = toPxY(yVal);
         const isConverged = Math.abs(p.targetRoot - p.x) < 0.045;
 
-        // Draw vertical fitness residual |p(x)| from curve to x-axis for unconverged candidates
+        // Vertical fitness residual |p(x)| from curve to x-axis
         if (!isConverged) {
           ctx.beginPath();
           ctx.moveTo(px, py);
@@ -234,10 +225,9 @@ export function HeroPolynomialCanvas() {
           ctx.stroke();
         }
 
-        // Draw candidate dot with crisp contrast ring
-        const radius = isConverged ? 3.5 : p.size + pulseRef.current * 1.5;
+        // Candidate dot
         ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.arc(px, py, p.size, 0, Math.PI * 2);
         ctx.fillStyle = isConverged ? palette.converged : palette.candidate;
         ctx.fill();
         ctx.lineWidth = 1.25;
@@ -245,9 +235,7 @@ export function HeroPolynomialCanvas() {
         ctx.stroke();
       }
 
-      pulseRef.current = Math.max(0, pulseRef.current * 0.92);
-
-      // Highlight discovered roots on the x-axis
+      // Discovered roots on x-axis
       ctx.font = "500 12px var(--font-jetbrains-mono), monospace";
       ctx.textAlign = "center";
       for (const root of ROOTS) {
@@ -255,18 +243,18 @@ export function HeroPolynomialCanvas() {
         const ry = toPxY(0);
 
         ctx.beginPath();
-        ctx.arc(rx, ry, 7.5, 0, Math.PI * 2);
+        ctx.arc(rx, ry, 7, 0, Math.PI * 2);
         ctx.strokeStyle = palette.rootRing;
         ctx.lineWidth = 2;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(rx, ry, 3, 0, Math.PI * 2);
+        ctx.arc(rx, ry, 2.75, 0, Math.PI * 2);
         ctx.fillStyle = palette.rootRing;
         ctx.fill();
 
         ctx.fillStyle = palette.label;
-        ctx.fillText(root.toFixed(2), rx, ry + 24);
+        ctx.fillText(root.toFixed(2), rx, ry + 23);
       }
 
       ctx.restore();
@@ -282,7 +270,6 @@ export function HeroPolynomialCanvas() {
           setGeneration(generationRef.current);
         }
 
-        // Auto-reseed after resting on convergence (only when reduced-motion is off)
         if (convergedCount === particles.length && frameRef.current > 260) {
           if (!reducedMotion) {
             reseedPopulation();
@@ -306,22 +293,22 @@ export function HeroPolynomialCanvas() {
   }, [reducedMotion]);
 
   return (
-    <div className="mx-auto w-full max-w-5xl overflow-hidden rounded-xl border border-border bg-card shadow-[0_24px_60px_-28px_rgba(11,19,36,0.22)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
-        <p className="type-sm font-mono text-muted-foreground">
+    <div className="mx-auto w-full overflow-hidden rounded-lg border border-border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5">
+        <p className="min-w-0 truncate type-sm font-mono text-muted-foreground">
           p(x) = 0.085(x + 2.2)(x + 1.1)(x - 0.15)(x - 1.35)(x - 2.3)
         </p>
-        <div className="flex items-center gap-3 sm:gap-4">
-          <span className="whitespace-nowrap type-sm font-mono text-muted-foreground tabular-nums">
-            MAE {meanError}
+        <div className="flex shrink-0 items-center gap-4">
+          <span className="whitespace-nowrap type-sm text-muted-foreground tabular-nums">
+            Error {meanError}
           </span>
-          <span className="whitespace-nowrap type-sm font-mono text-foreground tabular-nums">
-            Gen {generation}/20
+          <span className="whitespace-nowrap type-sm text-foreground tabular-nums">
+            Generation {generation}/20
           </span>
           <button
             type="button"
             onClick={reseedPopulation}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-secondary/70 px-3 py-1 type-sm font-medium text-foreground transition-colors duration-150 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 type-sm font-medium text-foreground transition-colors duration-150 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <RotateCcw className="h-3.5 w-3.5 shrink-0" />
             Reseed
@@ -330,7 +317,7 @@ export function HeroPolynomialCanvas() {
       </div>
 
       <div
-        className="relative h-[260px] w-full cursor-pointer sm:h-[320px]"
+        className="relative h-[240px] w-full cursor-pointer sm:h-[290px]"
         onClick={reseedPopulation}
         role="button"
         tabIndex={0}

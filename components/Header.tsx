@@ -23,8 +23,8 @@ const NAV_ITEMS = [
 ];
 
 /**
- * Single-line fixed site navigation bar that blends seamlessly at scroll top
- * and separates cleanly with a translucent surface once scrolled.
+ * Single-line fixed site navigation bar with accessible current-page indication
+ * and clean surface separation on scroll.
  */
 const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -44,6 +44,15 @@ const Header = () => {
   const isHome = pathname === "/";
   const showSolidBar = isScrolled || !isHome;
 
+  const isItemActive = (href: string): boolean => {
+    if (href === "/docs") {
+      return Boolean(
+        pathname?.startsWith("/docs") && !pathname.endsWith("/benchmarks")
+      );
+    }
+    return Boolean(pathname?.startsWith(href));
+  };
+
   const toggleTheme = () => {
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
   };
@@ -53,48 +62,45 @@ const Header = () => {
       className={cn(
         "fixed inset-x-0 top-0 z-50 w-full transition-[background-color,border-color,backdrop-filter] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
         showSolidBar
-          ? "border-b border-border bg-background/90 backdrop-blur-md"
+          ? "border-b border-border bg-background/95 backdrop-blur-md"
           : "border-b border-transparent bg-transparent"
       )}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <div className="flex items-center gap-10">
+      <div className="mx-auto flex h-15 max-w-6xl items-center justify-between px-6">
+        <div className="flex items-center gap-9">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+            className="flex items-center gap-2.5 rounded-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Image
               src="/logo.png"
-              alt="PolySolve mark"
-              width={36}
-              height={36}
-              className="h-9 w-9 object-contain"
+              alt="PolySolve logo"
+              width={32}
+              height={32}
+              className="h-8 w-8 object-contain"
               priority
             />
-            <span className="text-xl font-bold tracking-[-0.03em]">
+            <span className="text-[1.25rem] font-bold tracking-[-0.03em]">
               PolySolve
             </span>
           </Link>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7"
+            className="hidden items-center gap-7 md:flex"
           >
             {NAV_ITEMS.map((item) => {
-              const isActive =
-                item.href === "/docs"
-                  ? pathname?.startsWith("/docs") &&
-                    !pathname.endsWith("/benchmarks")
-                  : pathname?.startsWith(item.href);
+              const active = isItemActive(item.href);
 
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "type-sm font-medium transition-colors duration-150",
-                    isActive
-                      ? "text-primary"
+                    "relative py-1.5 type-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm",
+                    active
+                      ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-primary"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -106,41 +112,43 @@ const Header = () => {
         </div>
 
         <div className="flex items-center gap-1">
-          <a
-            href="https://github.com/jono-rams/polysolve"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="PolySolve on GitHub"
-          >
-            <Button variant="ghost" size="icon">
-              <Github className="h-[18px] w-[18px]" />
-            </Button>
-          </a>
-          <a
-            href="https://pypi.org/project/polysolve/"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="PolySolve on PyPI"
-          >
-            <Button variant="ghost" size="icon">
-              <Package className="h-[18px] w-[18px]" />
-            </Button>
-          </a>
-
-          {mounted && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
+          <Button asChild variant="ghost" size="icon">
+            <a
+              href="https://github.com/jono-rams/polysolve"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="PolySolve on GitHub"
             >
-              {resolvedTheme === "dark" ? (
-                <Sun className="h-[18px] w-[18px]" />
-              ) : (
-                <Moon className="h-[18px] w-[18px]" />
-              )}
-            </Button>
-          )}
+              <Github className="h-[18px] w-[18px]" />
+            </a>
+          </Button>
+          <Button asChild variant="ghost" size="icon">
+            <a
+              href="https://pypi.org/project/polysolve/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="PolySolve on PyPI"
+            >
+              <Package className="h-[18px] w-[18px]" />
+            </a>
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            aria-label={
+              mounted
+                ? `Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`
+                : "Toggle color theme"
+            }
+          >
+            {mounted && resolvedTheme === "dark" ? (
+              <Sun className="h-[18px] w-[18px]" />
+            ) : (
+              <Moon className="h-[18px] w-[18px]" />
+            )}
+          </Button>
 
           <div className="md:hidden">
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
@@ -149,21 +157,33 @@ const Header = () => {
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[280px]">
+              <SheetContent side="right" className="w-[260px]">
                 <SheetHeader className="sr-only">
                   <SheetTitle>Main Menu</SheetTitle>
                 </SheetHeader>
-                <nav className="mt-10 flex flex-col gap-5 px-2">
-                  {NAV_ITEMS.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className="type-body font-medium text-foreground hover:text-primary transition-colors duration-150"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
+                <nav
+                  aria-label="Mobile navigation"
+                  className="mt-10 flex flex-col gap-1 px-2"
+                >
+                  {NAV_ITEMS.map((item) => {
+                    const active = isItemActive(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "rounded-md px-3 py-2.5 type-body font-medium transition-colors duration-150",
+                          active
+                            ? "bg-accent text-accent-foreground"
+                            : "text-foreground hover:bg-secondary"
+                        )}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
                 </nav>
               </SheetContent>
             </Sheet>

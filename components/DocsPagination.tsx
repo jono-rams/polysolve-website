@@ -24,13 +24,14 @@ export function DocsPagination() {
   return (
     <nav
       aria-label="Documentation pagination"
-      className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6"
+      className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6"
     >
       <div>
         {prevSection && (
           <Link
             href={buildDocsHref(version, prevSection.slug)}
-            className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 type-sm font-medium text-foreground no-underline transition-[border-color,background-color] duration-150 hover:border-primary/50 hover:bg-secondary/60"
+            data-pagination-link="true"
+            className="inline-flex items-center gap-2 rounded-md py-1.5 type-sm font-medium text-foreground no-underline transition-colors duration-150 hover:text-primary"
           >
             <ChevronLeft className="h-4 w-4 text-muted-foreground" />
             <span>{prevSection.title}</span>
@@ -41,7 +42,8 @@ export function DocsPagination() {
         {nextSection && (
           <Link
             href={buildDocsHref(version, nextSection.slug)}
-            className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2.5 type-sm font-medium text-foreground no-underline transition-[border-color,background-color] duration-150 hover:border-primary/50 hover:bg-secondary/60"
+            data-pagination-link="true"
+            className="inline-flex items-center gap-2 rounded-md py-1.5 type-sm font-medium text-foreground no-underline transition-colors duration-150 hover:text-primary"
           >
             <span>{nextSection.title}</span>
             <ChevronRight className="h-4 w-4 text-muted-foreground" />

@@ -37,7 +37,7 @@ const CodeBlock = ({
   };
 
   return (
-    <div className="my-5 overflow-hidden rounded-lg border border-border/80 bg-[#0b1324] text-[#eef3fb]">
+    <div className="my-5 overflow-hidden rounded-lg bg-[#0c1220] text-[#eef2f8] dark:border dark:border-border">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
         <span className="type-sm font-mono text-slate-400">
           {filename ?? language}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -22,10 +22,14 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+};
+
 export const metadata: Metadata = {
-  title: "PolySolve | Accurate High-Degree Polynomial Solver for Python",
+  title: "PolySolve | Polynomial Root Solver for Python",
   description:
-    "A numerically stable Python library for polynomial root-finding, calculus, and arithmetic, powered by Numba CPU parallelization and optional CUDA acceleration.",
+    "Python library for high-degree polynomial root-finding, calculus, and arithmetic with Numba CPU and CUDA GPU execution.",
 };
 
 /**
