@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Balancer } from "react-wrap-balancer";
 import {
   Accordion,
@@ -20,6 +19,15 @@ import {
 } from "@/components/ui/tooltip";
 import { HelpCircle, AlertCircle, Check, Copy } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
+
+type OperationId =
+  | "roots"
+  | "evaluate"
+  | "derivative"
+  | "nth_derivative"
+  | "add"
+  | "multiply";
 
 type GaOptionKey =
   | "find_complex"
@@ -41,7 +49,19 @@ type PolynomialInputProps = {
   disabled: boolean;
   placeholder?: string;
   formattedValue: string;
+  presetControl?: React.ReactNode;
 };
+
+const OPERATIONS: { id: OperationId; label: string }[] = [
+  { id: "roots", label: "Find roots" },
+  { id: "evaluate", label: "Evaluate at x" },
+  { id: "derivative", label: "Derivative" },
+  { id: "nth_derivative", label: "Nth derivative" },
+  { id: "add", label: "Add" },
+  { id: "multiply", label: "Multiply" },
+];
+
+const OPERATION_IDS = new Set<string>(OPERATIONS.map((o) => o.id));
 
 const PRESETS = [
   { label: "Quadratic (real roots)", coeffs: "2, -3, -5", findComplex: false },
@@ -58,23 +78,27 @@ const PolynomialInput = ({
   disabled,
   placeholder = "e.g., 2, -3, -5",
   formattedValue,
+  presetControl,
 }: PolynomialInputProps) => (
-  <div className="space-y-2.5">
-    <Label htmlFor={id} className="type-sm font-medium text-foreground">
-      {label}
-    </Label>
+  <div className="space-y-2">
+    <div className="flex items-center justify-between gap-2">
+      <Label htmlFor={id} className="type-sm font-medium text-foreground">
+        {label}
+      </Label>
+      {presetControl}
+    </div>
     <Input
       id={id}
       value={value}
       onChange={onChange}
       disabled={disabled}
       placeholder={placeholder}
-      className="h-11 font-mono type-sm bg-card"
+      className="h-10 bg-card font-mono type-sm"
     />
     {formattedValue && (
-      <div className="rounded-md border border-border bg-secondary/60 px-3.5 py-2.5 font-mono type-sm text-foreground">
+      <p className="font-mono type-sm text-muted-foreground">
         <Balancer>f(x) = {formattedValue}</Balancer>
-      </div>
+      </p>
     )}
   </div>
 );
@@ -84,8 +108,10 @@ const PolynomialInput = ({
  * evaluation, differentiation, and polynomial arithmetic via Web Worker.
  */
 export default function DemoPage() {
+  const [activeOp, setActiveOp] = useState<OperationId>("roots");
+  const [selectedPreset, setSelectedPreset] = useState<string>("");
   const [isCalculating, setIsCalculating] = useState(false);
-  const [output, setOutput] = useState("Run an operation to inspect the result.");
+  const [output, setOutput] = useState("Run an operation to view the result.");
   const [apiError, setApiError] = useState<string | null>(null);
   const [copiedResult, setCopiedResult] = useState(false);
 
@@ -111,6 +137,43 @@ export default function DemoPage() {
   });
 
   const workerRef = useRef<Worker | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Hydrate operation tab from URL query (?op=...) on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const op = params.get("op");
+    if (op && OPERATION_IDS.has(op)) {
+      setActiveOp(op as OperationId);
+    }
+  }, []);
+
+  const selectOperation = (op: OperationId) => {
+    setActiveOp(op);
+    const url = new URL(window.location.href);
+    url.searchParams.set("op", op);
+    window.history.replaceState({}, "", url.toString());
+  };
+
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % OPERATIONS.length;
+    if (event.key === "ArrowLeft")
+      nextIndex = (index - 1 + OPERATIONS.length) % OPERATIONS.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = OPERATIONS.length - 1;
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    const nextOp = OPERATIONS[nextIndex];
+    selectOperation(nextOp.id);
+    const el = tabRefs.current[nextIndex];
+    el?.focus();
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
 
   useEffect(() => {
     workerRef.current = new Worker("/api-worker.js");
@@ -196,7 +259,9 @@ export default function DemoPage() {
   };
 
   const handlePresetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selected = PRESETS.find((p) => p.label === e.target.value);
+    const label = e.target.value;
+    setSelectedPreset(label);
+    const selected = PRESETS.find((p) => p.label === label);
     if (!selected) return;
     setCoeffs1(selected.coeffs);
     setGaOptions((prev) => ({
@@ -263,18 +328,18 @@ export default function DemoPage() {
       name: "find_complex",
       label: "Find complex roots",
       description:
-        "Enable to search for complex roots in addition to real roots.",
+        "Search the complex plane in addition to real roots.",
       type: "checkbox",
     },
     {
       name: "num_of_generations",
       label: "Generations",
-      description: "The number of iterations the algorithm will run.",
+      description: "Number of iterations the genetic algorithm runs.",
     },
     {
       name: "data_size",
       label: "Population size",
-      description: "Total candidate solutions evaluated in each generation.",
+      description: "Candidate solutions evaluated in each generation.",
     },
     {
       name: "mutation_strength",
@@ -286,7 +351,7 @@ export default function DemoPage() {
       name: "elite_ratio",
       label: "Elite ratio",
       description:
-        "Fraction of top solutions carried over unchanged into the next generation.",
+        "Fraction of top solutions carried unchanged into the next generation.",
     },
     {
       name: "crossover_ratio",
@@ -304,163 +369,198 @@ export default function DemoPage() {
       name: "selection_percentile",
       label: "Selection percentile",
       description:
-        "Top share of solutions eligible for the crossover parent pool. Higher values help locate all roots.",
+        "Top share of solutions eligible for the crossover parent pool.",
     },
     {
       name: "blend_alpha",
       label: "Blend alpha (BLX-α)",
       description:
-        "Crossover expansion factor. 0.0 disables expansion; 0.5 expands by 50% for broader exploration.",
+        "Crossover expansion factor. 0.0 disables expansion; 0.5 expands by 50%.",
     },
     {
       name: "root_precision",
       label: "Root precision",
       description:
-        "Decimal places to round roots to. Values above 15 are not recommended due to float64 limits.",
+        "Decimal places to round roots to. Keep between 2 and 3 for fast demo responses, and at most 15 for float64 stability.",
     },
   ];
 
+  const presetControl = (
+    <select
+      aria-label="Load example polynomial"
+      value={selectedPreset}
+      onChange={handlePresetChange}
+      className="h-8 max-w-[168px] shrink-0 rounded-md border border-input bg-card px-2.5 type-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 sm:max-w-none"
+    >
+      <option value="">Load example</option>
+      {PRESETS.map((preset) => (
+        <option key={preset.label} value={preset.label}>
+          {preset.label}
+        </option>
+      ))}
+    </select>
+  );
+
   return (
     <div className="mx-auto max-w-6xl px-6 pt-24 pb-20">
-      <div className="flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
-        <div className="space-y-1.5">
-          <h1 className="text-[clamp(2rem,3.4vw,2.75rem)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground">
-            Live solver
-          </h1>
-          <p className="type-body text-muted-foreground">
-            Enter comma-separated coefficients from highest degree to constant
-            term.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <label
-            htmlFor="preset-select"
-            className="type-sm font-medium text-muted-foreground whitespace-nowrap"
-          >
-            Load example
-          </label>
-          <select
-            id="preset-select"
-            defaultValue=""
-            onChange={handlePresetChange}
-            className="h-9 rounded-md border border-input bg-card px-3 type-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            <option value="" disabled>
-              Select a polynomial
-            </option>
-            {PRESETS.map((preset) => (
-              <option key={preset.label} value={preset.label}>
-                {preset.label}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="space-y-1.5 pb-6">
+        <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.03em] text-foreground">
+          Live solver
+        </h1>
+        <p className="type-body text-muted-foreground">
+          Enter comma-separated coefficients from highest degree to constant
+          term.
+        </p>
       </div>
 
       {apiError && (
-        <Alert variant="destructive" className="mt-6">
+        <Alert variant="destructive" className="mb-6">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Server error</AlertTitle>
           <AlertDescription>{apiError}</AlertDescription>
         </Alert>
       )}
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-        {/* Left Workbench */}
-        <div className="rounded-xl border border-border bg-card p-6 lg:col-span-7">
-          <Tabs defaultValue="roots" className="w-full">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 bg-secondary p-1 sm:grid-cols-3">
-              <TabsTrigger value="roots" className="py-2">
-                Find roots
-              </TabsTrigger>
-              <TabsTrigger value="evaluate" className="py-2">
-                Evaluate at x
-              </TabsTrigger>
-              <TabsTrigger value="derivative" className="py-2">
-                Derivative
-              </TabsTrigger>
-              <TabsTrigger value="nth_derivative" className="py-2">
-                Nth derivative
-              </TabsTrigger>
-              <TabsTrigger value="add" className="py-2">
-                Add
-              </TabsTrigger>
-              <TabsTrigger value="multiply" className="py-2">
-                Multiply
-              </TabsTrigger>
-            </TabsList>
+      {/* Single-row operation tabs synced to ?op= */}
+      <div
+        role="tablist"
+        aria-label="Polynomial operations"
+        className="tab-scroller flex flex-nowrap gap-6 overflow-x-auto border-b border-border"
+      >
+        {OPERATIONS.map((op, index) => {
+          const isSelected = op.id === activeOp;
+          return (
+            <button
+              key={op.id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              id={`op-tab-${op.id}`}
+              role="tab"
+              type="button"
+              tabIndex={isSelected ? 0 : -1}
+              aria-selected={isSelected}
+              onClick={() => selectOperation(op.id)}
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
+              className={cn(
+                "relative shrink-0 whitespace-nowrap pb-3 type-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                isSelected
+                  ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {op.label}
+            </button>
+          );
+        })}
+      </div>
 
-            <TabsContent value="roots" className="mt-6 space-y-5">
+      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+        {/* Left Workbench — flat layout, zero outer card cage */}
+        <div
+          role="tabpanel"
+          aria-labelledby={`op-tab-${activeOp}`}
+          className="space-y-6 lg:col-span-7"
+        >
+          {activeOp === "roots" && (
+            <>
               <PolynomialInput
                 id="coeffs-roots"
                 label="Polynomial coefficients"
                 value={coeffs1}
-                onChange={(e) => setCoeffs1(e.target.value)}
+                onChange={(e) => {
+                  setCoeffs1(e.target.value);
+                  setSelectedPreset("");
+                }}
                 disabled={isButtonDisabled}
                 formattedValue={formattedFunc1}
+                presetControl={presetControl}
               />
 
-              <Accordion type="single" collapsible className="w-full">
-                <AccordionItem value="ga-options" className="border-border">
-                  <AccordionTrigger className="type-sm font-semibold text-foreground hover:no-underline">
-                    Advanced genetic algorithm options
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    <div className="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-2">
-                      {gaOptionsList.map((opt) => (
-                        <div key={opt.name} className="space-y-1.5">
-                          <Label
-                            htmlFor={opt.name}
-                            className="flex items-center gap-1.5 type-sm text-foreground"
-                          >
-                            {opt.label}
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
-                                </TooltipTrigger>
-                                <TooltipContent className="max-w-xs">
-                                  <p className="type-sm">{opt.description}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </Label>
-                          {opt.type === "checkbox" ? (
-                            <label className="flex h-10 cursor-pointer items-center gap-2.5 type-sm text-muted-foreground">
-                              <input
-                                type="checkbox"
-                                id={opt.name}
-                                name={opt.name}
-                                checked={gaOptions[opt.name] === "true"}
-                                onChange={handleGaOptionChange}
-                                disabled={isButtonDisabled}
-                                className="h-4 w-4 rounded accent-primary"
-                              />
-                              <span>Search complex plane</span>
-                            </label>
-                          ) : (
-                            <Input
-                              id={opt.name}
-                              name={opt.name}
-                              type="number"
-                              value={gaOptions[opt.name]}
-                              onChange={handleGaOptionChange}
-                              disabled={isButtonDisabled}
-                              className="h-10 font-mono type-sm"
-                            />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <p className="mt-4 type-sm text-muted-foreground">
-                      Higher root precision requires larger generation counts and
-                      populations. Keep precision between 2 and 3 for fast demo
-                      responses, and below 15 for float64 stability.
-                    </p>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
+              <TooltipProvider>
+                <Accordion type="single" collapsible className="w-full">
+                  <AccordionItem value="ga-options" className="border-border">
+                    <AccordionTrigger className="py-3 type-sm font-semibold text-foreground hover:no-underline">
+                      Genetic algorithm options
+                    </AccordionTrigger>
+                    <AccordionContent>
+                      <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
+                        {gaOptionsList.map((opt) => (
+                          <div key={opt.name} className="space-y-1.5">
+                            {opt.type === "checkbox" ? (
+                              <div className="flex h-10 items-center gap-2.5 sm:pt-5">
+                                <input
+                                  type="checkbox"
+                                  id={opt.name}
+                                  name={opt.name}
+                                  checked={gaOptions[opt.name] === "true"}
+                                  onChange={handleGaOptionChange}
+                                  disabled={isButtonDisabled}
+                                  className="h-4 w-4 rounded accent-primary"
+                                />
+                                <Label
+                                  htmlFor={opt.name}
+                                  className="cursor-pointer type-sm font-medium text-foreground"
+                                >
+                                  {opt.label}
+                                </Label>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type="button"
+                                      aria-label={`About ${opt.label}`}
+                                      className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                      <HelpCircle className="h-3.5 w-3.5" />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="max-w-xs">
+                                    <p className="type-sm">{opt.description}</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-1.5">
+                                  <Label
+                                    htmlFor={opt.name}
+                                    className="type-sm text-foreground"
+                                  >
+                                    {opt.label}
+                                  </Label>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        aria-label={`About ${opt.label}`}
+                                        className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                      >
+                                        <HelpCircle className="h-3.5 w-3.5" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-xs">
+                                      <p className="type-sm">{opt.description}</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </div>
+                                <Input
+                                  id={opt.name}
+                                  name={opt.name}
+                                  type="number"
+                                  value={gaOptions[opt.name]}
+                                  onChange={handleGaOptionChange}
+                                  disabled={isButtonDisabled}
+                                  className="h-10 bg-card font-mono type-sm"
+                                />
+                              </>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </TooltipProvider>
 
               <Button
                 size="lg"
@@ -470,16 +570,22 @@ export default function DemoPage() {
               >
                 {isCalculating ? "Calculating..." : "Find roots"}
               </Button>
-            </TabsContent>
+            </>
+          )}
 
-            <TabsContent value="evaluate" className="mt-6 space-y-5">
+          {activeOp === "evaluate" && (
+            <>
               <PolynomialInput
                 id="coeffs-eval"
                 label="Polynomial coefficients"
                 value={coeffs1}
-                onChange={(e) => setCoeffs1(e.target.value)}
+                onChange={(e) => {
+                  setCoeffs1(e.target.value);
+                  setSelectedPreset("");
+                }}
                 disabled={isButtonDisabled}
                 formattedValue={formattedFunc1}
+                presetControl={presetControl}
               />
               <div className="space-y-2">
                 <Label htmlFor="x-val" className="type-sm font-medium">
@@ -490,7 +596,7 @@ export default function DemoPage() {
                   value={xValue}
                   onChange={(e) => setXValue(e.target.value)}
                   disabled={isButtonDisabled}
-                  className="h-11 font-mono type-sm"
+                  className="h-10 bg-card font-mono type-sm"
                 />
               </div>
               <Button
@@ -499,18 +605,24 @@ export default function DemoPage() {
                 disabled={isButtonDisabled}
                 className="w-full sm:w-auto"
               >
-                {isCalculating ? "Calculating..." : "Evaluate"}
+                {isCalculating ? "Calculating..." : "Evaluate polynomial"}
               </Button>
-            </TabsContent>
+            </>
+          )}
 
-            <TabsContent value="derivative" className="mt-6 space-y-5">
+          {activeOp === "derivative" && (
+            <>
               <PolynomialInput
                 id="coeffs-deriv"
                 label="Polynomial coefficients"
                 value={coeffs1}
-                onChange={(e) => setCoeffs1(e.target.value)}
+                onChange={(e) => {
+                  setCoeffs1(e.target.value);
+                  setSelectedPreset("");
+                }}
                 disabled={isButtonDisabled}
                 formattedValue={formattedFunc1}
+                presetControl={presetControl}
               />
               <Button
                 size="lg"
@@ -518,18 +630,24 @@ export default function DemoPage() {
                 disabled={isButtonDisabled}
                 className="w-full sm:w-auto"
               >
-                {isCalculating ? "Calculating..." : "Calculate derivative"}
+                {isCalculating ? "Calculating..." : "Compute derivative"}
               </Button>
-            </TabsContent>
+            </>
+          )}
 
-            <TabsContent value="nth_derivative" className="mt-6 space-y-5">
+          {activeOp === "nth_derivative" && (
+            <>
               <PolynomialInput
                 id="coeffs-nth"
                 label="Polynomial coefficients"
                 value={coeffs1}
-                onChange={(e) => setCoeffs1(e.target.value)}
+                onChange={(e) => {
+                  setCoeffs1(e.target.value);
+                  setSelectedPreset("");
+                }}
                 disabled={isButtonDisabled}
                 formattedValue={formattedFunc1}
+                presetControl={presetControl}
               />
               <div className="space-y-2">
                 <Label htmlFor="n-val" className="type-sm font-medium">
@@ -541,7 +659,7 @@ export default function DemoPage() {
                   value={nValue}
                   onChange={(e) => setNValue(e.target.value)}
                   disabled={isButtonDisabled}
-                  className="h-11 font-mono type-sm"
+                  className="h-10 bg-card font-mono type-sm"
                 />
               </div>
               <Button
@@ -550,18 +668,24 @@ export default function DemoPage() {
                 disabled={isButtonDisabled}
                 className="w-full sm:w-auto"
               >
-                {isCalculating ? "Calculating..." : "Calculate nth derivative"}
+                {isCalculating ? "Calculating..." : "Compute nth derivative"}
               </Button>
-            </TabsContent>
+            </>
+          )}
 
-            <TabsContent value="add" className="mt-6 space-y-5">
+          {activeOp === "add" && (
+            <>
               <PolynomialInput
                 id="coeffs-add1"
                 label="First polynomial (f1)"
                 value={coeffs1}
-                onChange={(e) => setCoeffs1(e.target.value)}
+                onChange={(e) => {
+                  setCoeffs1(e.target.value);
+                  setSelectedPreset("");
+                }}
                 disabled={isButtonDisabled}
                 formattedValue={formattedFunc1}
+                presetControl={presetControl}
               />
               <PolynomialInput
                 id="coeffs-add2"
@@ -578,18 +702,24 @@ export default function DemoPage() {
                 disabled={isButtonDisabled}
                 className="w-full sm:w-auto"
               >
-                {isCalculating ? "Calculating..." : "Add f1 + f2"}
+                {isCalculating ? "Calculating..." : "Add polynomials"}
               </Button>
-            </TabsContent>
+            </>
+          )}
 
-            <TabsContent value="multiply" className="mt-6 space-y-5">
+          {activeOp === "multiply" && (
+            <>
               <PolynomialInput
                 id="coeffs-mul1"
                 label="First polynomial (f1)"
                 value={coeffs1}
-                onChange={(e) => setCoeffs1(e.target.value)}
+                onChange={(e) => {
+                  setCoeffs1(e.target.value);
+                  setSelectedPreset("");
+                }}
                 disabled={isButtonDisabled}
                 formattedValue={formattedFunc1}
+                presetControl={presetControl}
               />
               <PolynomialInput
                 id="coeffs-mul2"
@@ -606,17 +736,17 @@ export default function DemoPage() {
                 disabled={isButtonDisabled}
                 className="w-full sm:w-auto"
               >
-                {isCalculating ? "Calculating..." : "Multiply f1 * f2"}
+                {isCalculating ? "Calculating..." : "Multiply polynomials"}
               </Button>
-            </TabsContent>
-          </Tabs>
+            </>
+          )}
         </div>
 
         {/* Right Output Console */}
         <aside className="lg:sticky lg:top-24 lg:col-span-5">
-          <div className="overflow-hidden rounded-xl border border-border bg-[#0b1324] text-[#eef3fb]">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-              <h2 className="type-sm font-semibold text-white">Solver output</h2>
+          <div className="overflow-hidden rounded-lg bg-[#0c1220] text-[#eef2f8] dark:border dark:border-border">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+              <h2 className="type-sm font-medium text-slate-300">Output</h2>
               <button
                 type="button"
                 onClick={handleCopyResult}
@@ -637,19 +767,9 @@ export default function DemoPage() {
               </button>
             </div>
 
-            <div className="space-y-4 p-5">
-              <pre className="min-h-[160px] whitespace-pre-wrap break-words font-mono type-sm leading-relaxed text-emerald-300">
-                <code>{output}</code>
-              </pre>
-
-              <div className="border-t border-white/10 pt-4">
-                <p className="type-sm text-slate-400">
-                  Tip: Coefficient order starts from the highest degree. For
-                  example, <code className="font-mono text-slate-200">2, -3, -5</code>{" "}
-                  represents <code className="font-mono text-slate-200">2x^2 - 3x - 5</code>.
-                </p>
-              </div>
-            </div>
+            <pre className="min-h-[180px] whitespace-pre-wrap break-words p-4 font-mono type-sm leading-relaxed text-emerald-300">
+              <code>{output}</code>
+            </pre>
           </div>
         </aside>
       </div>

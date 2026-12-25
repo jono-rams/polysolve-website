@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 
-function DocsVersionSelect() {
+function DocsVersionSelect({ id }: { id: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const { version: currentVersion, slug: currentSlug } =
@@ -36,26 +36,19 @@ function DocsVersionSelect() {
   };
 
   return (
-    <div className="space-y-1.5">
-      <label
-        htmlFor="docs-version"
-        className="type-sm font-medium text-muted-foreground"
-      >
-        Version
-      </label>
-      <select
-        id="docs-version"
-        value={currentVersion}
-        onChange={(e) => onChangeVersion(e.target.value)}
-        className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 font-mono type-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-      >
-        {[...DOC_VERSIONS].reverse().map((v) => (
-          <option key={v} value={v} className="bg-card text-foreground">
-            {v}
-          </option>
-        ))}
-      </select>
-    </div>
+    <select
+      id={id}
+      aria-label="Documentation version"
+      value={currentVersion}
+      onChange={(e) => onChangeVersion(e.target.value)}
+      className="h-9 rounded-md border border-input bg-card px-3 py-1 type-sm font-medium text-foreground outline-none transition-[border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+    >
+      {[...DOC_VERSIONS].reverse().map((v) => (
+        <option key={v} value={v} className="bg-card text-foreground">
+          {v}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -71,11 +64,12 @@ function DocsSidebarNav() {
           <Link
             key={section.slug}
             href={buildDocsHref(version, section.slug)}
+            aria-current={isActive ? "page" : undefined}
             className={cn(
-              "rounded-md border-l-2 px-3 py-2 type-sm font-medium transition-[background-color,color,border-color] duration-150",
+              "rounded-md px-3 py-2 type-sm font-medium transition-colors duration-150",
               isActive
-                ? "border-primary bg-accent text-accent-foreground"
-                : "border-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+                ? "bg-accent text-accent-foreground"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
             )}
           >
             {section.title}
@@ -103,37 +97,46 @@ export default function DocsLayout({
   }, [pathname]);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pt-24 pb-20">
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-[240px_1fr]">
+    <div className="mx-auto max-w-6xl px-6 pt-22 pb-20">
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-[220px_1fr]">
         {/* Desktop Sidebar */}
         <aside className="hidden md:block">
-          <div className="sticky top-24 space-y-6 border-r border-border pr-6">
-            <DocsVersionSelect />
+          <div className="sticky top-22 space-y-5 border-r border-border pr-5">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="docs-version-desktop"
+                className="type-sm font-medium text-muted-foreground"
+              >
+                Version
+              </label>
+              <DocsVersionSelect id="docs-version-desktop" />
+            </div>
             <DocsSidebarNav />
           </div>
         </aside>
 
         {/* Main Content */}
         <div className="min-w-0">
-          {/* Mobile Docs Controls */}
-          <div className="mb-6 flex flex-col gap-3 border-b border-border pb-5 md:hidden">
-            <DocsVersionSelect />
+          {/* Compact Single-Row Mobile Docs Controls */}
+          <div className="mb-6 flex items-center justify-between gap-3 border-b border-border pb-4 md:hidden">
             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
               <SheetTrigger asChild>
-                <Button variant="outline" className="w-fit">
+                <Button variant="outline" size="sm" className="h-9">
                   <Menu className="h-4 w-4" />
-                  Documentation menu
+                  Sections
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[280px]">
+              <SheetContent side="left" className="w-[260px]">
                 <SheetHeader className="sr-only">
-                  <SheetTitle>Documentation menu</SheetTitle>
+                  <SheetTitle>Documentation sections</SheetTitle>
                 </SheetHeader>
                 <div className="pt-8">
                   <DocsSidebarNav />
                 </div>
               </SheetContent>
             </Sheet>
+
+            <DocsVersionSelect id="docs-version-mobile" />
           </div>
 
           <article className="docs-content">{children}</article>

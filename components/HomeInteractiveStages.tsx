@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Check, Copy } from "lucide-react";
@@ -8,7 +8,7 @@ import CodeBlock from "@/components/CodeBlock";
 import { cn } from "@/lib/utils";
 
 /**
- * Tactile click-to-copy pip install command bar for the opening hero.
+ * Click-to-copy pip install command bar for the opening hero.
  */
 export function InstallCommand() {
   const [copied, setCopied] = useState(false);
@@ -27,10 +27,10 @@ export function InstallCommand() {
     <button
       type="button"
       onClick={handleCopy}
-      className="group inline-flex h-11 items-center gap-3 rounded-md border border-border bg-card px-4 font-mono type-sm text-foreground transition-[border-color,background-color] duration-150 hover:border-primary/50 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group inline-flex h-11 items-center gap-3 rounded-md border border-border bg-card px-4 font-mono type-sm text-foreground transition-[border-color,background-color] duration-150 hover:border-foreground/30 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       aria-label="Copy pip install polysolve command"
     >
-      <span className="select-none text-signal">$</span>
+      <span className="select-none text-muted-foreground">$</span>
       <span>pip install polysolve</span>
       {copied ? (
         <Check className="h-4 w-4 text-signal" />
@@ -107,33 +107,61 @@ roots = poly.get_roots(options=options, use_cuda=True)`,
 ] as const;
 
 /**
- * Interactive dark-surface code workbench with connected segmented tabs.
+ * Interactive Python quick-start code stage with single-row keyboard-accessible underline tabs.
  */
 export function QuickStartStage() {
-  const [activeId, setActiveId] = useState<(typeof CODE_TABS)[number]["id"]>("roots");
+  const [activeId, setActiveId] =
+    useState<(typeof CODE_TABS)[number]["id"]>("roots");
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeTab = CODE_TABS.find((t) => t.id === activeId) ?? CODE_TABS[0];
 
+  const handleKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % CODE_TABS.length;
+    if (event.key === "ArrowLeft")
+      nextIndex = (index - 1 + CODE_TABS.length) % CODE_TABS.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = CODE_TABS.length - 1;
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    const nextTab = CODE_TABS[nextIndex];
+    setActiveId(nextTab.id);
+    const el = tabRefs.current[nextIndex];
+    el?.focus();
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
   return (
-    <div className="space-y-6">
+    <div>
       <div
         role="tablist"
         aria-label="PolySolve code examples"
-        className="inline-flex flex-wrap rounded-lg border border-white/15 bg-white/5 p-1"
+        className="tab-scroller flex flex-nowrap gap-6 overflow-x-auto border-b border-border"
       >
-        {CODE_TABS.map((tab) => {
+        {CODE_TABS.map((tab, index) => {
           const isSelected = tab.id === activeId;
           return (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              id={`quickstart-tab-${tab.id}`}
               role="tab"
               type="button"
+              tabIndex={isSelected ? 0 : -1}
               aria-selected={isSelected}
               onClick={() => setActiveId(tab.id)}
+              onKeyDown={(e) => handleKeyDown(e, index)}
               className={cn(
-                "rounded-md px-4 py-2 type-sm font-medium transition-[background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "relative shrink-0 whitespace-nowrap pb-3 type-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isSelected
-                  ? "bg-white text-[#0b1324]"
-                  : "text-slate-300 hover:text-white"
+                  ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-primary"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               {tab.label}
@@ -142,7 +170,11 @@ export function QuickStartStage() {
         })}
       </div>
 
-      <div role="tabpanel">
+      <div
+        role="tabpanel"
+        aria-labelledby={`quickstart-tab-${activeTab.id}`}
+        className="pt-2"
+      >
         <CodeBlock language="python" filename={activeTab.filename}>
           {activeTab.code}
         </CodeBlock>
@@ -157,78 +189,93 @@ const BENCHMARKS = [
     tabLabel: "Root accuracy",
     heading: "Stable accuracy at high degree",
     summary:
-      "Companion-matrix solvers such as NumPy are quick on low-degree polynomials, yet suffer catastrophic numerical instability as degree climbs, producing mean absolute errors exceeding 10^30. PolySolve's genetic algorithm stays grounded across every tested degree up to 100.",
+      "Companion-matrix solvers such as NumPy lose numerical stability above degree 20, producing mean absolute errors exceeding 10^30. PolySolve's genetic algorithm stays near zero error across every tested degree up to 100.",
     image: "/benchmark-accuracy-chart.png",
     imageAlt:
       "Log-scale chart comparing Mean Absolute Error of NumPy CPU against PolySolve CPU and PolySolve GPU from degree 3 to 100.",
-    takeaway:
-      "Lower is better. PolySolve CPU and GPU track near zero error while NumPy spikes sharply beyond degree 20.",
   },
   {
     id: "speed",
     tabLabel: "Runtime scaling",
     heading: "Predictable scaling on CPU and GPU",
     summary:
-      "Numba JIT compilation parallelizes the CPU solver across cores with nearly flat wall-clock time as polynomial degree grows. Enabling CUDA shifts the entire curve down by more than an order of magnitude while keeping exact root stability.",
+      "Numba JIT compilation keeps CPU wall-clock time nearly flat as polynomial degree grows. Enabling CUDA shifts runtime down by over an order of magnitude, solving degree-100 polynomials in about one second.",
     image: "/benchmark-speed-chart.png",
     imageAlt:
       "Log-scale chart comparing wall-clock runtime of NumPy CPU, PolySolve CPU, and PolySolve GPU across polynomial degrees up to 100.",
-    takeaway:
-      "PolySolve GPU solves degree-100 polynomials in roughly one second with verified root accuracy.",
   },
   {
     id: "speedup",
     tabLabel: "GPU speedup",
     heading: "15x to 24x faster with CUDA",
     summary:
-      "Because genetic algorithm populations evaluate independently in parallel, NVIDIA GPUs accelerate PolySolve by 15x to 24x over the already JIT-compiled Numba CPU solver, turning heavy research sweeps into interactive runs.",
+      "Because candidate populations evaluate independently in parallel, NVIDIA GPUs accelerate PolySolve by 15x to 24x over the Numba CPU solver across 20 generations and 500,000 candidates.",
     image: "/benchmark-speedup-chart.png",
     imageAlt:
       "Bar chart showing PolySolve GPU vs CPU speedup factors ranging from 24x at degree 10 to 15x at degree 100.",
-    takeaway:
-      "Measured on random polynomials with 20 generations and a population size of 500,000.",
   },
 ] as const;
 
 /**
- * Interactive benchmark showcase pairing focused editorial analysis with
- * crisp white-framed matplotlib plots.
+ * Interactive benchmark showcase pairing concise analysis with matplotlib charts.
  */
 export function BenchmarkShowcase() {
-  const [activeId, setActiveId] = useState<(typeof BENCHMARKS)[number]["id"]>("accuracy");
+  const [activeId, setActiveId] =
+    useState<(typeof BENCHMARKS)[number]["id"]>("accuracy");
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const current = BENCHMARKS.find((b) => b.id === activeId) ?? BENCHMARKS[0];
 
+  const handleKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % BENCHMARKS.length;
+    if (event.key === "ArrowLeft")
+      nextIndex = (index - 1 + BENCHMARKS.length) % BENCHMARKS.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = BENCHMARKS.length - 1;
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    const nextTab = BENCHMARKS[nextIndex];
+    setActiveId(nextTab.id);
+    const el = tabRefs.current[nextIndex];
+    el?.focus();
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <div className="max-w-2xl space-y-3">
-          <h2 className="type-heading text-foreground">
-            Measured against NumPy up to degree 100
-          </h2>
-          <p className="type-body text-muted-foreground">
-            Compare numerical error, wall-clock runtime, and CUDA acceleration across
-            random high-degree polynomials.
-          </p>
-        </div>
+        <h2 className="type-heading text-foreground">
+          Benchmarks against NumPy up to degree 100
+        </h2>
 
         <div
           role="tablist"
           aria-label="Benchmark chart selector"
-          className="inline-flex w-fit rounded-lg border border-border bg-secondary p-1"
+          className="tab-scroller flex flex-nowrap gap-6 overflow-x-auto border-b border-border"
         >
-          {BENCHMARKS.map((item) => {
+          {BENCHMARKS.map((item, index) => {
             const isSelected = item.id === activeId;
             return (
               <button
                 key={item.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                id={`benchmark-tab-${item.id}`}
                 role="tab"
                 type="button"
+                tabIndex={isSelected ? 0 : -1}
                 aria-selected={isSelected}
                 onClick={() => setActiveId(item.id)}
+                onKeyDown={(e) => handleKeyDown(e, index)}
                 className={cn(
-                  "rounded-md px-3.5 py-1.5 type-sm font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative shrink-0 whitespace-nowrap pb-2.5 type-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
-                    ? "bg-card text-foreground shadow-xs"
+                    ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-primary"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -241,29 +288,25 @@ export function BenchmarkShowcase() {
 
       <div
         role="tabpanel"
-        className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12"
+        aria-labelledby={`benchmark-tab-${current.id}`}
+        className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12"
       >
-        <div className="space-y-5 lg:col-span-4">
+        <div className="space-y-4 lg:col-span-4">
           <h3 className="type-body font-semibold text-foreground">
             {current.heading}
           </h3>
           <p className="type-body text-muted-foreground">{current.summary}</p>
-          <p className="type-sm border-l-2 border-primary pl-4 text-muted-foreground">
-            {current.takeaway}
-          </p>
-          <p className="type-sm text-muted-foreground pt-2">
-            Full methodology and reproducible Python script are published in the{" "}
+          <p className="type-sm text-muted-foreground pt-1">
             <Link
               href="/docs/benchmarks"
               className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
             >
-              benchmark documentation
+              Read benchmark script and methodology
             </Link>
-            .
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-border bg-white p-3 sm:p-5 lg:col-span-8">
+        <div className="overflow-hidden rounded-lg border border-border bg-white p-3 sm:p-4 lg:col-span-8">
           <Image
             src={current.image}
             alt={current.imageAlt}

@@ -1,49 +1,22 @@
 import Link from "next/link";
-import Image from "next/image";
 
 /**
- * Site footer with package links, documentation links, and license notice.
+ * Minimal site footer with package, documentation, and source links.
  */
 const Footer = () => {
   return (
     <footer className="border-t border-border bg-background">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-12 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3">
-          <Image
-            src="/logo.png"
-            alt="PolySolve mark"
-            width={28}
-            height={28}
-            className="h-7 w-7 object-contain"
-          />
-          <div>
-            <p className="type-sm font-semibold text-foreground">PolySolve</p>
-            <p className="type-sm text-muted-foreground">
-              MIT License · © {new Date().getFullYear()} Jonathan Rampersad
-            </p>
-          </div>
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 type-sm text-muted-foreground">
+          <span className="font-semibold text-foreground">PolySolve</span>
+          <span>MIT License</span>
+          <span>© {new Date().getFullYear()} Jonathan Rampersad</span>
         </div>
 
         <nav
           aria-label="Footer links"
-          className="flex flex-wrap items-center gap-x-7 gap-y-2"
+          className="flex flex-wrap items-center gap-x-6 gap-y-2"
         >
-          <a
-            href="https://github.com/jono-rams/polysolve"
-            target="_blank"
-            rel="noreferrer"
-            className="type-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
-          >
-            Package GitHub
-          </a>
-          <a
-            href="https://pypi.org/project/polysolve/"
-            target="_blank"
-            rel="noreferrer"
-            className="type-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
-          >
-            PyPI
-          </a>
           <Link
             href="/docs"
             className="type-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
@@ -56,6 +29,22 @@ const Footer = () => {
           >
             Live solver
           </Link>
+          <a
+            href="https://github.com/jono-rams/polysolve"
+            target="_blank"
+            rel="noreferrer"
+            className="type-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://pypi.org/project/polysolve/"
+            target="_blank"
+            rel="noreferrer"
+            className="type-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          >
+            PyPI
+          </a>
           <a
             href="https://github.com/jono-rams/polysolve-website"
             target="_blank"
