@@ -21,6 +21,7 @@ const NAV_ITEMS = [
   { label: "Documentation", href: "/docs" },
   { label: "Live solver", href: "/demo" },
   { label: "Benchmarks", href: "/docs/benchmarks" },
+  { label: "Changelog", href: "/changelog" },
 ];
 
 /**

@@ -12,11 +12,12 @@ The PolySolve website is the documentation portal, landing page, and interactive
 ## 2. Folder Map
 - `app/` — Next.js App Router pages, root layout (`layout.tsx`), and global styles (`globals.css`)
 - `app/page.tsx` — Marketing landing page (A/B/C hero experiment, capabilities grid, benchmarks)
+- `app/changelog/page.tsx` — Release history page (ISR 1h) synced with Gitea Releases API + static fallback
 - `app/demo/page.tsx` — Interactive live polynomial solver workbench (6 operation tabs + GA options + sticky output console + GA4 calculation attribution)
 - `app/docs/` — Shared docs layout (`layout.tsx` with version selector & sidebar), legacy unversioned redirects (`/docs/<slug>` -> `/docs/v0.8.0/<slug>`), and versioned doc trees (`v0.6.0`, `v0.6.1`, `v0.6.2`, `v0.6.3`, `v0.7.0`, `v0.8.0`), each containing 8 section pages
-- `components/` — Site chrome (`Header.tsx`, `Footer.tsx`, `DonateLink.tsx`, `theme-provider.tsx`, `GoogleAnalytics.tsx`), landing visuals (`HeroExperiment.tsx`, `HomeInteractiveStages.tsx`), and docs helpers (`CodeBlock.tsx`, `DocsPagination.tsx`)
+- `components/` — Site chrome (`Header.tsx`, `Footer.tsx`, `DonateLink.tsx`, `theme-provider.tsx`, `GoogleAnalytics.tsx`), landing visuals (`HeroExperiment.tsx`, `HomeInteractiveStages.tsx`), changelog (`ChangelogTimeline.tsx`), and docs helpers (`CodeBlock.tsx`, `DocsPagination.tsx`)
 - `components/ui/` — Reusable Radix/Tailwind primitives (`accordion`, `alert`, `button`, `card`, `input`, `label`, `sheet`, `tabs`, `tooltip`)
-- `lib/` — Site config (`site-config.ts`), hero A/B assignment (`ab-testing.ts`), GA4 event helpers (`analytics.ts`), version registry (`docs-versions.ts`), sidebar section list (`docs-navigation.ts`), and `cn` class helper (`utils.ts`)
+- `lib/` — Site config (`site-config.ts`), hero A/B assignment (`ab-testing.ts`), GA4 event helpers (`analytics.ts`), changelog loader/fallback (`changelog.ts`), version registry (`docs-versions.ts`), sidebar section list (`docs-navigation.ts`), and `cn` class helper (`utils.ts`)
 - `public/` — Web Workers (`api-worker.js`, `pyodide-worker.js`), brand logos (`logo.png`, `PolySolve-Logo.png`), and benchmark PNG charts
 - `types/global.d.ts` — Global `Window` augmentations for Google Analytics (`dataLayer`, `gtag`)
 
@@ -38,6 +39,7 @@ There are no Next.js API routes (`app/api/`) or Next.js middleware (`middleware.
 
 ### Page Routes & Redirects
 - `/` — Landing page
+- `/changelog` — Release history (ISR `revalidate = 3600`, fetches `https://gitea.jono-rams.work/api/v1/repos/jono/PolySolve/releases?limit=50` with `FALLBACK_CHANGELOG` fallback)
 - `/demo` — Interactive Live Solver
 - `/docs` -> redirects to `/docs/v0.8.0/introduction`
 - `/docs/<slug>` -> redirects to `/docs/v0.8.0/<slug>` for all 8 section slugs
