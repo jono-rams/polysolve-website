@@ -8,6 +8,7 @@ type CodeBlockProps = {
   children: React.ReactNode;
   language?: Language;
   filename?: string;
+  onCopy?: () => void;
 };
 
 /**
@@ -17,6 +18,7 @@ const CodeBlock = ({
   children,
   language = "plaintext",
   filename,
+  onCopy,
 }: CodeBlockProps) => {
   const [copied, setCopied] = useState(false);
 
@@ -30,6 +32,7 @@ const CodeBlock = ({
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
+      onCopy?.();
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // Clipboard unavailable in restricted contexts

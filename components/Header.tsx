@@ -14,6 +14,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Github, Menu, Moon, Package, Sun } from "lucide-react";
+import { DonateLink } from "@/components/DonateLink";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -112,6 +113,11 @@ const Header = () => {
         </div>
 
         <div className="flex items-center gap-1">
+          <DonateLink
+            location="header"
+            showIcon
+            className="hidden h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 type-sm font-medium text-foreground transition-colors duration-150 hover:border-foreground/30 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex mr-1"
+          />
           <Button asChild variant="ghost" size="icon">
             <a
               href="https://github.com/jono-rams/polysolve"
@@ -184,6 +190,11 @@ const Header = () => {
                       </Link>
                     );
                   })}
+                  <DonateLink
+                    location="header"
+                    showIcon
+                    className="mt-2 flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2.5 type-body font-medium text-foreground transition-colors duration-150 hover:bg-secondary"
+                  />
                 </nav>
               </SheetContent>
             </Sheet>
