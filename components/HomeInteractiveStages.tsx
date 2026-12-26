@@ -7,16 +7,21 @@ import { Check, Copy } from "lucide-react";
 import CodeBlock from "@/components/CodeBlock";
 import { cn } from "@/lib/utils";
 
+type InstallCommandProps = {
+  onCopy?: () => void;
+};
+
 /**
  * Click-to-copy pip install command bar for the opening hero.
  */
-export function InstallCommand() {
+export function InstallCommand({ onCopy }: InstallCommandProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText("pip install polysolve");
       setCopied(true);
+      onCopy?.();
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // Clipboard unavailable
@@ -106,14 +111,27 @@ roots = poly.get_roots(options=options, use_cuda=True)`,
   },
 ] as const;
 
+type QuickStartStageProps = {
+  onTabChange?: (tabId: string) => void;
+  onCodeCopy?: (tabId: string) => void;
+};
+
 /**
  * Interactive Python quick-start code stage with single-row keyboard-accessible underline tabs.
  */
-export function QuickStartStage() {
+export function QuickStartStage({
+  onTabChange,
+  onCodeCopy,
+}: QuickStartStageProps) {
   const [activeId, setActiveId] =
     useState<(typeof CODE_TABS)[number]["id"]>("roots");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeTab = CODE_TABS.find((t) => t.id === activeId) ?? CODE_TABS[0];
+
+  const selectTab = (tabId: (typeof CODE_TABS)[number]["id"]) => {
+    setActiveId(tabId);
+    onTabChange?.(tabId);
+  };
 
   const handleKeyDown = (
     event: React.KeyboardEvent<HTMLButtonElement>,
@@ -129,7 +147,7 @@ export function QuickStartStage() {
 
     event.preventDefault();
     const nextTab = CODE_TABS[nextIndex];
-    setActiveId(nextTab.id);
+    selectTab(nextTab.id);
     const el = tabRefs.current[nextIndex];
     el?.focus();
     el?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -155,7 +173,7 @@ export function QuickStartStage() {
               type="button"
               tabIndex={isSelected ? 0 : -1}
               aria-selected={isSelected}
-              onClick={() => setActiveId(tab.id)}
+              onClick={() => selectTab(tab.id)}
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={cn(
                 "relative shrink-0 whitespace-nowrap pb-3 type-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -175,7 +193,11 @@ export function QuickStartStage() {
         aria-labelledby={`quickstart-tab-${activeTab.id}`}
         className="pt-2"
       >
-        <CodeBlock language="python" filename={activeTab.filename}>
+        <CodeBlock
+          language="python"
+          filename={activeTab.filename}
+          onCopy={() => onCodeCopy?.(activeTab.id)}
+        >
           {activeTab.code}
         </CodeBlock>
       </div>

@@ -2,11 +2,11 @@ export {};
 
 declare global {
   interface Window {
-    dataLayer: Record<string, any>[];
+    dataLayer: unknown[];
     gtag: (
-      command: 'config',
-      targetId: string,
-      config?: Record<string, any>
+      command: "config" | "event" | "set" | "js",
+      targetOrEventName: string | Date,
+      params?: Record<string, unknown>
     ) => void;
   }
 }

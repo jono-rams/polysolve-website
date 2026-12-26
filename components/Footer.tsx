@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DonateLink } from "@/components/DonateLink";
 
 /**
  * Minimal site footer with package, documentation, and source links.
@@ -53,6 +54,10 @@ const Footer = () => {
           >
             Website source
           </a>
+          <DonateLink
+            location="footer"
+            className="type-sm font-medium text-primary transition-colors duration-150 hover:text-primary/80"
+          />
         </nav>
       </div>
     </footer>

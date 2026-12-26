@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/tooltip";
 import { HelpCircle, AlertCircle, Check, Copy } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { trackDemoCalculation } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 type OperationId =
@@ -274,6 +275,7 @@ export default function DemoPage() {
     if (!workerRef.current) return;
     setIsCalculating(true);
     setOutput("Calculating...");
+    trackDemoCalculation(type);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let payload: any = {};
