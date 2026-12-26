@@ -25,6 +25,12 @@ const Footer = () => {
             Documentation
           </Link>
           <Link
+            href="/changelog"
+            className="type-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          >
+            Changelog
+          </Link>
+          <Link
             href="/demo"
             className="type-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >

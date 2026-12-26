@@ -302,3 +302,42 @@
     scroll-behavior: auto;
   }
 }
+
+.changelog-patch-details > summary {
+  list-style: none;
+}
+
+.changelog-patch-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.changelog-patch-details .changelog-chevron {
+  rotate: -90deg;
+}
+
+.changelog-patch-details[open] .changelog-chevron {
+  rotate: 0deg;
+}
+
+.changelog-patch-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.changelog-patch-details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .changelog-patch-details .changelog-chevron {
+    transition: rotate 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .changelog-patch-details::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.24s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
+  }
+}
