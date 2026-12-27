@@ -14,17 +14,17 @@ The PolySolve website is the documentation portal, landing page, and interactive
 - `app/page.tsx` — Marketing landing page (A/B/C hero experiment, capabilities grid, benchmarks)
 - `app/changelog/page.tsx` — Release history page (ISR 1h) synced with Gitea Releases API + static fallback
 - `app/demo/page.tsx` — Interactive live polynomial solver workbench (6 operation tabs + GA options + sticky output console + GA4 calculation attribution)
-- `app/docs/` — Shared docs layout (`layout.tsx` with version selector & sidebar), legacy unversioned redirects (`/docs/<slug>` -> `/docs/v0.9.0/<slug>`), and versioned doc trees (`v0.6.0`, `v0.6.1`, `v0.6.2`, `v0.6.3`, `v0.7.0`, `v0.8.0`, `v0.9.0`), each containing 8 section pages
+- `app/docs/` — Shared docs layout (`layout.tsx` with version selector & sidebar), legacy unversioned redirects (`/docs/<slug>` -> `/docs/v1.0.0/<slug>`), and versioned doc trees (`v0.6.0` through `v1.0.0`), each containing 8 section pages
 - `components/` — Site chrome (`Header.tsx`, `Footer.tsx`, `DonateLink.tsx`, `theme-provider.tsx`, `GoogleAnalytics.tsx`), landing visuals (`HeroExperiment.tsx`, `HomeInteractiveStages.tsx`), changelog (`ChangelogTimeline.tsx`), and docs helpers (`CodeBlock.tsx`, `DocsPagination.tsx`)
 - `components/ui/` — Reusable Radix/Tailwind primitives (`accordion`, `alert`, `button`, `card`, `input`, `label`, `sheet`, `tabs`, `tooltip`)
 - `lib/` — Site config (`site-config.ts`), hero A/B assignment (`ab-testing.ts`), GA4 event helpers (`analytics.ts`), changelog loader/fallback (`changelog.ts`), version registry (`docs-versions.ts`), sidebar section list (`docs-navigation.ts`), and `cn` class helper (`utils.ts`)
-- `public/` — Web Workers (`api-worker.js`, `pyodide-worker.js`), brand logos (`logo.png`, `PolySolve-Logo.png`), and benchmark PNG charts
+- `public/` — Web Workers (`api-worker.js`, `pyodide-worker.js`), brand logos (`logo.png`, `PolySolve-Logo.png`), and 10 `v1.0.0` benchmark PNG charts (real, complex, stability, real-roots, extreme, ablation)
 - `types/global.d.ts` — Global `Window` augmentations for Google Analytics (`dataLayer`, `gtag`)
 
 ## 3. Data Schema & Configuration
 There is no database, ORM, or user auth system. All state is either static in-repo configuration or ephemeral React client state:
 
-- **Docs Version Registry (`lib/docs-versions.ts`):** `DOC_VERSIONS = ["v0.6.0", "v0.6.1", "v0.6.2", "v0.6.3", "v0.7.0", "v0.8.0", "v0.9.0"]`, `DEFAULT_DOCS_VERSION = "v0.9.0"`. Helper functions `isDocsVersion`, `parseDocsPathname`, and `buildDocsHref` drive version switching and active sidebar state.
+- **Docs Version Registry (`lib/docs-versions.ts`):** `DOC_VERSIONS = ["v0.6.0", "v0.6.1", "v0.6.2", "v0.6.3", "v0.7.0", "v0.8.0", "v0.9.0", "v1.0.0"]`, `DEFAULT_DOCS_VERSION = "v1.0.0"`. Helper functions `isDocsVersion`, `parseDocsPathname`, and `buildDocsHref` drive version switching and active sidebar state.
 - **Docs Section Registry (`lib/docs-navigation.ts`):** Ordered 8-item `docsSections` array (`introduction`, `installation`, `quick-start`, `function-class-api`, `ga-options-api`, `quadratic-solve-api`, `cuda-acceleration`, `benchmarks`).
 - **Demo Client State (`app/demo/page.tsx`):** Coefficient strings (`coeffs1`, `coeffs2`), evaluation `xValue`, derivative order `nValue`, formatted previews (`formattedFunc1`, `formattedFunc2`), and `gaOptions` (`find_complex`, `num_of_generations`, `data_size`, `mutation_strength`, `elite_ratio`, `crossover_ratio`, `mutation_ratio`, `selection_percentile`, `blend_alpha`, `root_precision`).
 - **Hero Experiment (`lib/ab-testing.ts`, `components/HeroExperiment.tsx`):** Uniformly assigns `hero_variant` in `["code", "stability", "mini_solver"]`, persisted via cookie and `localStorage` (`polysolve_ab_hero_v1`, 30 days). Supports non-persisted QA overrides via `?hero=code|stability|mini_solver`.
@@ -41,8 +41,8 @@ There are no Next.js API routes (`app/api/`) or Next.js middleware (`middleware.
 - `/` — Landing page
 - `/changelog` — Release history (ISR `revalidate = 3600`, fetches `https://gitea.jono-rams.work/api/v1/repos/jono/PolySolve/releases?limit=50` with `FALLBACK_CHANGELOG` fallback)
 - `/demo` — Interactive Live Solver
-- `/docs` -> redirects to `/docs/v0.9.0/introduction`
-- `/docs/<slug>` -> redirects to `/docs/v0.9.0/<slug>` for all 8 section slugs
+- `/docs` -> redirects to `/docs/v1.0.0/introduction`
+- `/docs/<slug>` -> redirects to `/docs/v1.0.0/<slug>` for all 8 section slugs
 - `/docs/<version>` -> redirects to `/docs/<version>/introduction`
 - `/docs/<version>/<slug>` — Static documentation page for any supported `<version>` and `<slug>`
 
@@ -75,11 +75,11 @@ All endpoints accept `POST` with `Content-Type: application/json`, no auth heade
 - **Lint:** `npm run lint` (`next lint`)
 - **Production Build:** `npm run build`
 - **Production Start:** `npm run start` -> `http://localhost:3000`
-- **Tests:** No automated test runner configured yet; verify changes with `npm run lint`, `npm run build`, and manual checks on `/`, `/demo`, and `/docs/v0.9.0/introduction`.
+- **Tests:** No automated test runner configured yet; verify changes with `npm run lint`, `npm run build`, and manual checks on `/`, `/demo`, and `/docs/v1.0.0/introduction`.
 
 ## 6. Phased Build Plan
 - [x] **Phase 1: Core Landing & Theme System** — Landing page with interactive polynomial canvas, quick-start code stage, capabilities grid, benchmarks showcase, and light/dark theme toggle.
-- [x] **Phase 2: Versioned Documentation Portal** — Static versioned docs (`v0.6.0`–`v0.9.0`), shared sidebar layout, version switcher, pagination, and legacy route redirects.
+- [x] **Phase 2: Versioned Documentation Portal** — Static versioned docs (`v0.6.0`–`v1.0.0`), shared sidebar layout, version switcher, pagination, and legacy route redirects.
 - [x] **Phase 3: Live Solver Workbench** — `/demo` UI with 6 polynomial operations, GA options accordion, presets, and `api-worker.js` integration to `polysolve-api.jono-rams.work`.
 - [ ] **Phase 4: Worker & Dependency Hygiene** — Move `API_BASE_URL` to an env var (`NEXT_PUBLIC_SOLVER_API_URL`), remove or wire up unused `pyodide` / `comlink` deps and `public/pyodide-worker.js` (or add an automatic client-side fallback when the API is offline).
 - [ ] **Phase 5: Docs Maintenance & Release Workflow** — Add next `polysolve` version docs (`v0.9.0+`) or consolidate duplicated versioned TSX pages into shared templates/MDX to reduce maintenance overhead.

@@ -51,59 +51,60 @@ const CODE_TABS = [
     id: "roots",
     label: "Real and complex roots",
     filename: "roots.py",
-    code: `import polysolve
+    code: `from polysolve import Function, GAOptions
 
-# Define f(x) = 2x^2 - 3x - 5
-f = polysolve.Function(2)
-f.set_coeffs([2, -3, -5])
+# Define f(x) = 2x^2 - 3x - 5 directly from descending coefficients
+f = Function([2, -3, -5])
 
-# Fast Numba-accelerated CPU solver for real roots
-real_roots = f.get_real_roots()
+# Hybrid solver (Numba CPU + Aberth-Ehrlich refinement)
+opts = GAOptions(num_of_generations=25, seed=42)
+real_roots = f.get_real_roots(opts)
 print(f"Real roots: {real_roots}")
-# [-1.0, 2.5]
+# [-1.   2.5]
 
-# Search the full complex plane (v0.7.0+)
-all_roots = f.get_roots(options={"find_complex": True})
+# Search the full complex plane
+f_complex = Function([1, 0, 1])  # x^2 + 1
+all_roots = f_complex.get_roots(opts)
 print(f"All roots: {all_roots}")
-# [-1.+0.j, 2.5+0.j]`,
+# [0.-1.j  0.+1.j]`,
   },
   {
     id: "calculus",
     label: "Calculus and arithmetic",
     filename: "calculus.py",
-    code: `import polysolve
+    code: `from polysolve import Function
 
 # f(x) = x^3 + 2x^2 + 5
-f = polysolve.Function(3)
-f.set_coeffs([1, 2, 0, 5])
+f = Function([1, 2, 0, 5])
+y = f(5)  # Direct callable evaluation
 
 # First derivative, nth derivative, and indefinite integral
 df = f.derivative()
 d2f = f.nth_derivative(2)
 integral = f.integral(constant_of_integration=10)
 
-# Natural Python operators (+, -, *)
-g = polysolve.Function(1)
-g.set_coeffs([3, -4])
-combined = (f + g) * 2`,
+# Operators: +, -, *, **, unary negation, scalar shifts
+g = Function([3, -4])
+combined = ((f + g) * 2) - 1
+squared = g ** 2`,
   },
   {
     id: "cuda",
     label: "CUDA acceleration",
     filename: "cuda_solver.py",
     code: `import numpy as np
-import polysolve
+from polysolve import Function, GAOptions
 
 # High-degree polynomial (degree 100)
-coeffs = np.random.rand(101)
-poly = polysolve.Function(100)
-poly.set_coeffs(coeffs)
+coeffs = np.random.default_rng(42).uniform(-1.0, 1.0, size=101)
+poly = Function(coeffs)
 
-options = polysolve.GA_Options(
-    num_of_generations=150,
-    data_size=1_000_000,
-    root_precision=15,
+options = GAOptions(
+    num_of_generations=25,
+    data_size=500_000,
+    root_precision=12,
     find_complex=True,
+    polish=True,
 )
 
 # Offload population evolution to an NVIDIA GPU via CuPy
@@ -207,43 +208,63 @@ export function QuickStartStage({
 
 const BENCHMARKS = [
   {
-    id: "accuracy",
-    tabLabel: "Root accuracy",
-    heading: "Stable accuracy at high degree",
+    id: "stability",
+    tabLabel: "Stability stress",
+    heading: "Up to 236 million times lower error",
     summary:
-      "Companion-matrix solvers such as NumPy lose numerical stability above degree 20, producing mean absolute errors exceeding 10^30. PolySolve's genetic algorithm stays near zero error across every tested degree up to 100.",
-    image: "/benchmark-accuracy-chart.png",
+      "On extreme dynamic ranges (1e-12 to 1e12), tiny leading coefficients, and Chebyshev T_40, PolySolve maintains machine-precision Bini backward error with 100% root recall where numpy.roots degrades.",
+    image: "/benchmark-stability-chart.png",
     imageAlt:
-      "Log-scale chart comparing Mean Absolute Error of NumPy CPU against PolySolve CPU and PolySolve GPU from degree 3 to 100.",
+      "Bar chart comparing Bini relative backward error of NumPy against PolySolve across ill-conditioned stability stress tests.",
   },
   {
-    id: "speed",
-    tabLabel: "Runtime scaling",
-    heading: "Predictable scaling on CPU and GPU",
+    id: "accuracy",
+    tabLabel: "Real & complex",
+    heading: "30x to 39x lower error at degree 100",
     summary:
-      "Numba JIT compilation keeps CPU wall-clock time nearly flat as polynomial degree grows. Enabling CUDA shifts runtime down by over an order of magnitude, solving degree-100 polynomials in about one second.",
-    image: "/benchmark-speed-chart.png",
+      "Across degree 3 to 100 polynomials, PolySolve achieves 100% recall with Bini backward error around 1.5e-16 on real coefficients and 1.8e-16 on complex coefficients.",
+    image: "/benchmark-accuracy-chart.png",
     imageAlt:
-      "Log-scale chart comparing wall-clock runtime of NumPy CPU, PolySolve CPU, and PolySolve GPU across polynomial degrees up to 100.",
+      "Log-scale chart comparing Bini relative backward error of NumPy CPU against PolySolve CPU and PolySolve GPU from degree 3 to 100.",
+  },
+  {
+    id: "extreme",
+    tabLabel: "Up to degree 400",
+    heading: "100% recall through degree 400",
+    summary:
+      "Overflow-safe reciprocal evaluation keeps accuracy at 2.42e-16 on degree-400 polynomials (65x lower error than numpy.roots), finishing in 0.20s on GPU and 0.36s on CPU.",
+    image: "/benchmark-extreme-chart.png",
+    imageAlt:
+      "Chart comparing runtime and Bini backward error of NumPy and PolySolve from degree 100 to 400.",
   },
   {
     id: "speedup",
     tabLabel: "GPU speedup",
-    heading: "15x to 24x faster with CUDA",
+    heading: "6x to 11x faster with CUDA",
     summary:
-      "Because candidate populations evaluate independently in parallel, NVIDIA GPUs accelerate PolySolve by 15x to 24x over the Numba CPU solver across 20 generations and 500,000 candidates.",
+      "At 500,000 candidates per generation, cached dynamic shared-memory CUDA kernels accelerate PolySolve by 6.1x to 11.1x over the Numba CPU backend.",
     image: "/benchmark-speedup-chart.png",
     imageAlt:
-      "Bar chart showing PolySolve GPU vs CPU speedup factors ranging from 24x at degree 10 to 15x at degree 100.",
+      "Bar chart showing PolySolve GPU vs CPU speedup factors ranging from 6.1x to 11.1x across degree 3 to 100.",
+  },
+  {
+    id: "ablation",
+    tabLabel: "Solver ablation",
+    heading: "Why hybrid Aberth-Ehrlich wins",
+    summary:
+      "Compares Pure GA, Pure GA with implicit Maehly deflation, and Hybrid GA with Aberth-Ehrlich refinement on equispaced roots from degree 3 to 16.",
+    image: "/benchmark-ablation-chart.png",
+    imageAlt:
+      "Chart comparing root recall, backward error, and runtime for Pure GA, Maehly deflation, and Hybrid GA with Aberth-Ehrlich refinement.",
   },
 ] as const;
 
 /**
- * Interactive benchmark showcase pairing concise analysis with matplotlib charts.
+ * Interactive benchmark showcase pairing concise analysis with v1.0.0 charts.
  */
 export function BenchmarkShowcase() {
   const [activeId, setActiveId] =
-    useState<(typeof BENCHMARKS)[number]["id"]>("accuracy");
+    useState<(typeof BENCHMARKS)[number]["id"]>("stability");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const current = BENCHMARKS.find((b) => b.id === activeId) ?? BENCHMARKS[0];
 
@@ -271,7 +292,7 @@ export function BenchmarkShowcase() {
     <div className="space-y-8">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <h2 className="type-heading text-foreground">
-          Benchmarks against NumPy up to degree 100
+          Benchmarks against NumPy up to degree 400
         </h2>
 
         <div
