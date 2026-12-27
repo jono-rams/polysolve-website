@@ -19,70 +19,86 @@ import {
 
 type BenchmarkPoint = {
   degree: number;
-  numpyLogMae: number;
-  polysolveLogMae: number;
+  numpyLogBerr: number;
+  polysolveLogBerr: number;
   gpuSpeedup: string;
   cpuSeconds: string;
   gpuSeconds: string;
 };
 
-// Approximate readings from the published v0.7.0 benchmark plots in /public.
+// Measured v1.0.0 Bini relative backward error from benchmark_results.csv and benchmark_results_extreme.csv.
 const BENCHMARK_POINTS: readonly BenchmarkPoint[] = [
   {
-    degree: 5,
-    numpyLogMae: -7.5,
-    polysolveLogMae: -12,
-    gpuSpeedup: "22x",
-    cpuSeconds: "18s",
-    gpuSeconds: "0.8s",
-  },
-  {
     degree: 10,
-    numpyLogMae: 0.4,
-    polysolveLogMae: -12,
-    gpuSpeedup: "24x",
-    cpuSeconds: "19s",
-    gpuSeconds: "0.8s",
+    numpyLogBerr: -15.1,
+    polysolveLogBerr: -16.25,
+    gpuSpeedup: "6.6x",
+    cpuSeconds: "0.94s",
+    gpuSeconds: "0.14s",
   },
   {
     degree: 20,
-    numpyLogMae: -1.4,
-    polysolveLogMae: -12,
-    gpuSpeedup: "21x",
-    cpuSeconds: "18s",
-    gpuSeconds: "0.9s",
+    numpyLogBerr: -14.98,
+    polysolveLogBerr: -16.07,
+    gpuSpeedup: "6.1x",
+    cpuSeconds: "0.94s",
+    gpuSeconds: "0.16s",
   },
   {
     degree: 40,
-    numpyLogMae: 33.4,
-    polysolveLogMae: -12,
-    gpuSpeedup: "19x",
-    cpuSeconds: "19s",
-    gpuSeconds: "1.0s",
+    numpyLogBerr: -14.76,
+    polysolveLogBerr: -15.99,
+    gpuSpeedup: "7.3x",
+    cpuSeconds: "0.96s",
+    gpuSeconds: "0.13s",
   },
   {
     degree: 60,
-    numpyLogMae: 1.6,
-    polysolveLogMae: -12,
-    gpuSpeedup: "17x",
-    cpuSeconds: "19s",
-    gpuSeconds: "1.1s",
-  },
-  {
-    degree: 80,
-    numpyLogMae: 22.4,
-    polysolveLogMae: -12,
-    gpuSpeedup: "17x",
-    cpuSeconds: "20s",
-    gpuSeconds: "1.2s",
+    numpyLogBerr: -14.66,
+    polysolveLogBerr: -15.94,
+    gpuSpeedup: "6.3x",
+    cpuSeconds: "1.03s",
+    gpuSeconds: "0.16s",
   },
   {
     degree: 100,
-    numpyLogMae: 0.2,
-    polysolveLogMae: -12,
-    gpuSpeedup: "15x",
-    cpuSeconds: "21s",
-    gpuSeconds: "1.4s",
+    numpyLogBerr: -14.35,
+    polysolveLogBerr: -15.82,
+    gpuSpeedup: "7.8x",
+    cpuSeconds: "1.15s",
+    gpuSeconds: "0.15s",
+  },
+  {
+    degree: 150,
+    numpyLogBerr: -14.13,
+    polysolveLogBerr: -15.78,
+    gpuSpeedup: "1.8x",
+    cpuSeconds: "0.30s",
+    gpuSeconds: "0.17s",
+  },
+  {
+    degree: 200,
+    numpyLogBerr: -14.07,
+    polysolveLogBerr: -15.74,
+    gpuSpeedup: "1.5x",
+    cpuSeconds: "0.22s",
+    gpuSeconds: "0.15s",
+  },
+  {
+    degree: 300,
+    numpyLogBerr: -13.94,
+    polysolveLogBerr: -15.68,
+    gpuSpeedup: "1.4x",
+    cpuSeconds: "0.35s",
+    gpuSeconds: "0.24s",
+  },
+  {
+    degree: 400,
+    numpyLogBerr: -13.8,
+    polysolveLogBerr: -15.62,
+    gpuSpeedup: "1.8x",
+    cpuSeconds: "0.36s",
+    gpuSeconds: "0.20s",
   },
 ];
 
@@ -97,14 +113,14 @@ const MINI_PRESETS = [
   },
 ] as const;
 
-const MIN_LOG_MAE = -14;
-const MAX_LOG_MAE = 36;
+const MIN_LOG_BERR = -16.8;
+const MAX_LOG_BERR = -13.4;
 
 /**
  * Linearly interpolates benchmark data between recorded degree samples.
  */
 function interpolateBenchmark(degree: number): BenchmarkPoint {
-  const clamped = Math.max(5, Math.min(100, degree));
+  const clamped = Math.max(10, Math.min(400, degree));
   for (let i = 0; i < BENCHMARK_POINTS.length - 1; i++) {
     const a = BENCHMARK_POINTS[i];
     const b = BENCHMARK_POINTS[i + 1];
@@ -113,8 +129,9 @@ function interpolateBenchmark(degree: number): BenchmarkPoint {
       const nearest = t < 0.5 ? a : b;
       return {
         degree: clamped,
-        numpyLogMae: a.numpyLogMae + (b.numpyLogMae - a.numpyLogMae) * t,
-        polysolveLogMae: a.polysolveLogMae,
+        numpyLogBerr: a.numpyLogBerr + (b.numpyLogBerr - a.numpyLogBerr) * t,
+        polysolveLogBerr:
+          a.polysolveLogBerr + (b.polysolveLogBerr - a.polysolveLogBerr) * t,
         gpuSpeedup: nearest.gpuSpeedup,
         cpuSeconds: nearest.cpuSeconds,
         gpuSeconds: nearest.gpuSeconds,
@@ -125,30 +142,32 @@ function interpolateBenchmark(degree: number): BenchmarkPoint {
 }
 
 /**
- * Formats a base-10 exponent into readable scientific error text.
+ * Formats a base-10 exponent into scientific notation.
  */
-function formatLogError(logVal: number): string {
-  const rounded = Math.round(logVal);
-  if (rounded <= -12) return "< 1e-12";
-  if (rounded === 0) return "~1";
-  return `~10^${rounded}`;
+function formatScientific(logVal: number): string {
+  const value = Math.pow(10, logVal);
+  return value.toExponential(2);
 }
 
 /**
- * Converts a log10 MAE value into a clamped percentage bar width.
+ * Converts a log10 Bini backward error into a clamped percentage bar width.
  */
 function errorToPercent(logVal: number): number {
-  const normalized = (logVal - MIN_LOG_MAE) / (MAX_LOG_MAE - MIN_LOG_MAE);
-  return Math.max(4, Math.min(100, normalized * 100));
+  const normalized = (logVal - MIN_LOG_BERR) / (MAX_LOG_BERR - MIN_LOG_BERR);
+  return Math.max(6, Math.min(100, normalized * 100));
 }
 
 /**
- * Variant 2: Interactive degree scrubber comparing NumPy error spikes
- * against PolySolve's stable genetic algorithm roots.
+ * Variant 2: Interactive degree scrubber comparing NumPy and PolySolve v1.0.0
+ * Bini relative backward error from degree 10 to 400.
  */
 function StabilityComparisonStage() {
-  const [degree, setDegree] = useState<number>(40);
+  const [degree, setDegree] = useState<number>(100);
   const current = useMemo(() => interpolateBenchmark(degree), [degree]);
+  const improvement = Math.pow(
+    10,
+    current.numpyLogBerr - current.polysolveLogBerr
+  );
 
   const width = 680;
   const height = 160;
@@ -157,22 +176,23 @@ function StabilityComparisonStage() {
   const innerW = width - padX * 2;
   const innerH = height - padY * 2;
 
-  const toX = (d: number) => padX + ((d - 5) / 95) * innerW;
-  const toY = (logMae: number) =>
-    padY + (1 - (logMae - MIN_LOG_MAE) / (MAX_LOG_MAE - MIN_LOG_MAE)) * innerH;
+  const toX = (d: number) => padX + ((d - 10) / 390) * innerW;
+  const toY = (logBerr: number) =>
+    padY +
+    (1 - (logBerr - MIN_LOG_BERR) / (MAX_LOG_BERR - MIN_LOG_BERR)) * innerH;
 
   const numpyPath = BENCHMARK_POINTS.map(
-    (p, idx) => `${idx === 0 ? "M" : "L"} ${toX(p.degree)} ${toY(p.numpyLogMae)}`
+    (p, idx) => `${idx === 0 ? "M" : "L"} ${toX(p.degree)} ${toY(p.numpyLogBerr)}`
   ).join(" ");
 
   const polyPath = BENCHMARK_POINTS.map(
     (p, idx) =>
-      `${idx === 0 ? "M" : "L"} ${toX(p.degree)} ${toY(p.polysolveLogMae)}`
+      `${idx === 0 ? "M" : "L"} ${toX(p.degree)} ${toY(p.polysolveLogBerr)}`
   ).join(" ");
 
   const markerX = toX(degree);
-  const numpyMarkerY = toY(current.numpyLogMae);
-  const polyMarkerY = toY(current.polysolveLogMae);
+  const numpyMarkerY = toY(current.numpyLogBerr);
+  const polyMarkerY = toY(current.polysolveLogBerr);
 
   const handleDegreeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = Number(e.target.value);
@@ -193,9 +213,9 @@ function StabilityComparisonStage() {
           <input
             id="hero-degree-slider"
             type="range"
-            min={5}
-            max={100}
-            step={5}
+            min={10}
+            max={400}
+            step={10}
             value={degree}
             onChange={handleDegreeChange}
             className="h-2 w-full max-w-xs cursor-pointer accent-primary"
@@ -206,7 +226,7 @@ function StabilityComparisonStage() {
         </div>
 
         <p className="font-mono type-sm text-muted-foreground tabular-nums">
-          GPU speedup {current.gpuSpeedup} ({current.gpuSeconds} vs{" "}
+          {Math.round(improvement)}x lower error ({current.gpuSeconds} GPU vs{" "}
           {current.cpuSeconds} CPU)
         </p>
       </div>
@@ -218,13 +238,13 @@ function StabilityComparisonStage() {
               NumPy (companion matrix)
             </span>
             <span className="font-mono type-sm font-semibold text-destructive tabular-nums">
-              {formatLogError(current.numpyLogMae)} MAE
+              {formatScientific(current.numpyLogBerr)} Berr
             </span>
           </div>
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
             <div
               className="h-full rounded-full bg-destructive transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              style={{ width: `${errorToPercent(current.numpyLogMae)}%` }}
+              style={{ width: `${errorToPercent(current.numpyLogBerr)}%` }}
             />
           </div>
         </div>
@@ -232,16 +252,16 @@ function StabilityComparisonStage() {
         <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
             <span className="type-sm font-medium text-foreground">
-              PolySolve (genetic algorithm)
+              PolySolve v1.0.0
             </span>
             <span className="font-mono type-sm font-semibold text-signal tabular-nums">
-              {formatLogError(current.polysolveLogMae)} MAE
+              {formatScientific(current.polysolveLogBerr)} Berr
             </span>
           </div>
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
             <div
               className="h-full rounded-full bg-signal transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              style={{ width: `${errorToPercent(current.polysolveLogMae)}%` }}
+              style={{ width: `${errorToPercent(current.polysolveLogBerr)}%` }}
             />
           </div>
         </div>
@@ -252,10 +272,10 @@ function StabilityComparisonStage() {
           viewBox={`0 0 ${width} ${height}`}
           className="h-auto w-full"
           role="img"
-          aria-label={`Log-scale mean absolute error from degree 5 to 100. At degree ${degree}, NumPy error is ${formatLogError(current.numpyLogMae)} and PolySolve error stays below 1e-12.`}
+          aria-label={`Log-scale Bini relative backward error from degree 10 to 400. At degree ${degree}, NumPy error is ${formatScientific(current.numpyLogBerr)} and PolySolve error is ${formatScientific(current.polysolveLogBerr)}.`}
         >
           {/* Reference horizontal guides */}
-          {[-12, 1.6, 17, 34].map((tick) => (
+          {[-16.5, -15.5, -14.5, -13.5].map((tick) => (
             <line
               key={tick}
               x1={padX}
@@ -280,40 +300,58 @@ function StabilityComparisonStage() {
             strokeWidth={1}
           />
 
-          {/* NumPy MAE curve */}
+          {/* NumPy Berr polyline */}
           <path
             d={numpyPath}
             fill="none"
             stroke="currentColor"
             className="text-destructive"
-            strokeWidth={2.25}
-            strokeLinejoin="round"
-            strokeLinecap="round"
+            strokeWidth={2}
           />
 
-          {/* PolySolve MAE curve */}
+          {/* PolySolve Berr polyline */}
           <path
             d={polyPath}
             fill="none"
             stroke="currentColor"
             className="text-signal"
-            strokeWidth={2.25}
-            strokeLinejoin="round"
-            strokeLinecap="round"
+            strokeWidth={2}
           />
 
-          {/* Active dots */}
-          <circle
-            cx={markerX}
-            cy={numpyMarkerY}
-            r={5}
+          {/* Square point markers for every sampled degree */}
+          {BENCHMARK_POINTS.map((p) => (
+            <g key={p.degree}>
+              <rect
+                x={toX(p.degree) - 3}
+                y={toY(p.numpyLogBerr) - 3}
+                width={6}
+                height={6}
+                className="fill-destructive"
+              />
+              <rect
+                x={toX(p.degree) - 3}
+                y={toY(p.polysolveLogBerr) - 3}
+                width={6}
+                height={6}
+                className="fill-signal"
+              />
+            </g>
+          ))}
+
+          {/* Active square markers */}
+          <rect
+            x={markerX - 5}
+            y={numpyMarkerY - 5}
+            width={10}
+            height={10}
             className="fill-destructive stroke-card"
             strokeWidth={2}
           />
-          <circle
-            cx={markerX}
-            cy={polyMarkerY}
-            r={5}
+          <rect
+            x={markerX - 5}
+            y={polyMarkerY - 5}
+            width={10}
+            height={10}
             className="fill-signal stroke-card"
             strokeWidth={2}
           />
@@ -324,23 +362,23 @@ function StabilityComparisonStage() {
             y={height - 2}
             className="fill-muted-foreground text-[11px] font-mono"
           >
-            deg 5
+            deg 10
           </text>
           <text
-            x={toX(40)}
+            x={toX(100)}
             y={height - 2}
             textAnchor="middle"
             className="fill-muted-foreground text-[11px] font-mono"
           >
-            deg 40
+            deg 100
           </text>
           <text
-            x={toX(80)}
+            x={toX(200)}
             y={height - 2}
             textAnchor="middle"
             className="fill-muted-foreground text-[11px] font-mono"
           >
-            deg 80
+            deg 200
           </text>
           <text
             x={width - padX}
@@ -348,14 +386,14 @@ function StabilityComparisonStage() {
             textAnchor="end"
             className="fill-muted-foreground text-[11px] font-mono"
           >
-            deg 100
+            deg 400
           </text>
         </svg>
       </div>
 
       <p className="mt-3 type-sm text-muted-foreground">
-        Log-scale mean absolute error interpolated from PolySolve v0.7.0
-        benchmarks. Lower is better.
+        Bini relative backward error from PolySolve v1.0.0 benchmarks (100% root
+        recall). Lower is better.
       </p>
     </div>
   );
@@ -576,7 +614,7 @@ export function HeroExperiment() {
 
             <p className="mx-auto mt-5 max-w-2xl type-body text-muted-foreground">
               A Python library combining a Numba and CUDA genetic algorithm with
-              exact polynomial calculus for real and complex roots.
+              Aberth-Ehrlich refinement and exact polynomial calculus.
             </p>
 
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
